@@ -1,0 +1,154 @@
+\section{Approach}\label{s3}
+%我们将SMT采样问题转换成双目标优化问题，然后用搜索算法求解。群智能搜索算法能同时迭代搜索到优化问题的多个解。这个特性和SMT采样问题不谋而合。因此，我们提出了基于多目标优化的SMT采样方法，即QSampler。
+%We transform the SMT sampling problem into a bi-objective optimization problem and then solve it using search algorithms. Swarm intelligence search algorithms can iteratively search for multiple solutions to the optimization problem simultaneously. This characteristic aligns well with the requirements of SMT sampling. Therefore, we propose QSampler.
+We recast SMT sampling as a bi-objective optimization problem and solve it with a search algorithm. Swarm-based search can simultaneously evolve multiple satisfiable assignments, which aligns perfectly with the demands of SMT sampling. Accordingly, we propose the SMT sampling method based on multi-objective optimization, namely QSampler.
+
+\subsection{QSampler-$\alpha$}
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.6\linewidth]{fig/pareto1.pdf}
+	\caption{Pareto front in bi-objective minimization problems.}
+	\label{pareto}
+\end{figure}
+%QSF在求解浮点约束公式上有较好的表现，我们将其直接改造成采样器叫做Sampler-$\alpha$。QSF当找到一个满足浮点公式的解将立刻停止求解过程。我们将这个终止条件被改成了采样个数达到最大采样个数。此外，超时停止算法依然保留。
+QSF \cite{qsf} has shown good performance in solving floating-point constraint formulas, and we directly modified it into a sampler called Sampler-$\alpha$. The QSF would immediately terminate the solving process upon finding a solution that satisfies the floating-point formula. In QSampler-$\alpha$, this termination condition is changed to stop when the number of samples reaches the maximum number of samples. Additionally, the timeout to stop the algorithm is still retained.
+
+%多样性对于采样器是至关重要的，QSampler-$\alpha$利用Pareto非支配原理来控制搜索过程中中间解的多样性。图\ref{pareto}是Pareto非支配关系示意图。因为$f_1^\psi(\alpha_3) < f_1^\psi(\alpha_6)$ 且 $f_2^\psi(\alpha_6) < f_2^\psi(\alpha_3)$，所以$\alpha_3 \nprec \alpha_6$并且$\alpha_6 \nprec \alpha_3$。我们称$\alpha_3$和$\alpha_6$是互不支配的关系。类似的，图中的红色曲线上的蓝色点表示互不支配的中间指派。为了提高中间解的多样性，Sampler-$\alpha$会优先选择红色曲线上拥挤距离更大的中间指派进入下一次迭代搜索。公式\ref{f11}定义了中间指派的拥挤距离,拥挤距离越大多样性越高。$C_i$表示$\alpha_i$的拥挤距离，$\alpha_{i}$在每个目标上最邻近中间指派的目标值的差值之和，即图中黑色矩形的长边和短边之和。特殊地，$\alpha_1$和$\alpha_6$是非支配边界指派，它们的拥挤距离定义为$\infty$。通过计算$C$值，$\alpha_1, \alpha_6, \alpha_3$将被优先选择。
+  Diversity is crucial for samplers, and QSampler-$\alpha$ leverages the Pareto non-dominance principle to control the diversity of intermediate solutions during the search process. Figure \ref{pareto} illustrates the Pareto non-dominance relationship. Since \( f_1^\psi(\alpha_3) < f_1^\psi(\alpha_6) \) and \( f_2^\psi(\alpha_6) < f_2^\psi(\alpha_3) \), it follows that \( \alpha_3 \nprec \alpha_6 \) and \( \alpha_6 \nprec \alpha_3 \). We say that \( \alpha_3 \) and \( \alpha_6 \) are in a non-dominated relationship. Similarly, the blue points on the red curve in the figure represent intermediate assignments that are non-dominated. To enhance the diversity of intermediate solutions, Sampler-$\alpha$ prioritizes selecting intermediate assignments with larger crowding distances on the red curve for the next iteration of the search. Equation \ref{f11} defines the crowding distance of intermediate assignments, where a larger crowding distance indicates higher diversity. \( C_i \) represents the crowding distance of \( \alpha_i \), which is the sum of the differences in objective values between \( \alpha_i \) and its nearest intermediate assignments for each objective, \emph{i.e.}, the sum of the lengths of the long and short sides of the black rectangle in the figure. Specifically, \( \alpha_1 \) and \( \alpha_6 \) are non-dominated boundary assignments, and their crowding distances are defined as \( \infty \). By calculating the \( C \) values, \( \alpha_1 \), \( \alpha_6 \), and \( \alpha_3 \) will be prioritized for selection.
+\begin{equation}
+	C_i := |f_1^\psi(\alpha_{i-1})-f_1^\psi(\alpha_{i+1})| + |f_2^\psi(\alpha_{i-1})-f_2^\psi(\alpha_{i+1})|
+	\label{f11}
+\end{equation}
+
+%然而，目标空间中的多样性并不必然等价于决策空间中的多样性。一个解（例如 $\alpha_3$）在目标空间中具有较大的拥挤距离，并不意味着它在决策空间中同样稀有。为了更鲜明的说明这个问题，下面给出了一个目标空间和决策空间多样性不等价的示例。
+However, diversity in the objective space does not necessarily correspond to diversity in the decision space. For example, a solution such as $\alpha_3$ may have a large crowding distance in the objective space, but this does not imply that it is rare or diverse in the decision space. To illustrate this issue more clearly, we present an example below where diversity in the objective space does not correspond to diversity in the decision space.
+ 
+\paragraph{\textbf{An example}}
+%考虑浮点公式\ref{f12}。变量x和y均是32位浮点数。假设有$\alpha_1$是$[x \mapsto 10.0, y \mapsto \frac{7}{3}]$,$\alpha_2$是[x \mapsto -1000.0, y \mapsto \frac{301}{3}],$\alpha_3$是[x \mapsto 0.0, x \mapsto -\frac{1}{2}]和$\alpha_4$是[x \mapsto -\frac{1}{2}, x \mapsto 0]。通过计算它们的目标函数值$f_1^\psi(\alpha_1) = 1, f_2^\psi(\alpha_1) \approx 0.0639$，$f_1^\psi(\alpha_2) = 0.75, f_2^\psi(\alpha_2) \approx 0.0649$,$f_1^\psi(\alpha_3) = 0.5, f_2^\psi(\alpha_3) \approx 0.1232$和$f_1^\psi(\alpha_4) = 0.25, f_2^\psi(\alpha_4) \approx 0.1254$。显然，这四个中间指派存在互不支配的关系。因此需要通过拥挤距离来选择它们。
+Consider the floating-point formula \ref{f12}. Both variables \( x \) and \( y \) are 32-bit floating-point numbers. Suppose \( \alpha_1 \) is \( [x \mapsto 10.0, y \mapsto \frac{7}{3}] \), \( \alpha_2 \) is \( [x \mapsto -1000.0, y \mapsto \frac{301}{3}] \), \( \alpha_3 \) is \( [x \mapsto 0.0, y \mapsto -\frac{1}{2}] \), and \( \alpha_4 \) is \( [x \mapsto -\frac{1}{2}, y \mapsto 0] \). By calculating the objective function values, we have \( f_1^\psi(\alpha_1) = 1, f_2^\psi(\alpha_1) \approx 0.0639 \), \( f_1^\psi(\alpha_2) = 0.75, f_2^\psi(\alpha_2) \approx 0.0649 \), \( f_1^\psi(\alpha_3) = 0.5, f_2^\psi(\alpha_3) \approx 0.1232 \), and \( f_1^\psi(\alpha_4) = 0.25, f_2^\psi(\alpha_4) \approx 0.1254 \). Clearly, these four intermediate assignments are non-dominated with respect to each other. Therefore, they need to be filtered based on their crowding distances.
+\begin{align}
+	\psi : sin(x\pi)\geq0.6 \wedge cos(y\pi)\geq0.6 \wedge x \leq 1.0 \wedge y \leq 1.0
+	\label{f12}
+\end{align}
+
+%然后，我们根据公式\ref{f11}计算$\alpha_2$和$\alpha_3$的C值如下：
+ Then, we calculate the \( C \) values for \( \alpha_2 \) and \( \alpha_3 \) according to Equation \ref{f11} as follows:
+\begin{align}
+	&C_2 = |f_1^\psi(\alpha_{1})-f_1^\psi(\alpha_{3})| + |f_2^\psi(\alpha_{1})-f_2^\psi(\alpha_{3})|=0.5593 \nonumber\\
+	&C_3 = |f_1^\psi(\alpha_{2})-f_1^\psi(\alpha_{4})| + |f_2^\psi(\alpha_{2})-f_2^\psi(\alpha_{4})|=0.5605\nonumber
+\end{align}
+%显然，C_3大于C_2,说明$\alpha_3$在目标空间中的多样性高于$\alpha_2$。然而，$\alpha_2$在决策空间中与其它指派的差异性明显高于$\alpha_3$。换句话说，相对于$\alpha_3$，$\alpha_2$离其余三个指派更远（欧氏距离）。因此，当$\psi$中包含震荡函数时，C值可能无法正确的表征当前指派本身的多样性。
+ Clearly, \( C_3 \) is greater than \( C_2 \), indicating that \( \alpha_3 \) has higher diversity in the objective space than \( \alpha_2 \). However, \( \alpha_2 \) has a significantly higher difference from other assignments in the decision space compared to \( \alpha_3 \). Therefore, when \( \psi \) contains oscillatory functions, the \( C \) value may not accurately represent the diversity of the current assignment itself.
+
+\subsection{QSampler-$\beta$}
+\begin{algorithm}[t]
+	\caption{MOCEA-D}
+	\label{mocead}
+	\begin{algorithmic}[1]
+		\Require $N$, $seed$, $\psi$, $timeout$, $mSize$.
+		\Ensure $\mathcal{M}$.
+		\State $\mathcal{M} \gets \emptyset$
+		\State $\mathcal{O} \gets InitPop(N, seed)$ %\Comment{$O$ contains $N$ assignments}
+		\State $\mathbb{F} \gets Evaluation(\mathcal{O}, \psi)$ \Comment{$\mathbb{F}$ is an array consisting of $(f_1^\psi, f_2^\psi)$ pairs}
+		\While{$|\mathcal{M}| < mSize$ and $timeout$}
+		\For{\textbf{each} $(f_1^\psi(\alpha), f_2^\psi(\alpha))$ \textbf{in} $\mathbb{F}$}
+		\If{$f_1^\psi=0$ \textbf{and} $f_2^\psi=0$}
+		\State push $\alpha$ into $\mathcal{M}$
+		\EndIf
+		\EndFor
+		\State $\mathcal{Q} \gets CoMutation(\mathcal{O})$ \Comment{Collaborative mutation based on custom operators}
+		\State $F \gets Evaluation(\mathcal{Q}, \psi)$
+		\State $\mathcal{R} \gets \mathcal{O} \cup \mathcal{Q}$ \Comment{The size of the merged population $R$ is $2\times N$}
+		\State $\mathcal{L} \gets NondominatedSort(\mathcal{R})$ \Comment{Pareto non-dominated sorting}
+		\State $\mathcal{L}' \gets DiversitySort(\mathcal{L})$ \Comment{Diversity sorting based on decision space}
+		\State $\mathcal{O} \gets SelectPop(\mathcal{L}')$ \Comment{Select the $N$ best individuals from $2\times N$ individuals}
+		\EndWhile
+		\State \Return{$\mathcal{M}$}
+	\end{algorithmic}
+\end{algorithm}
+%为了解决目标值的差异并不能直接映射到变量之间的差异的问题。我们提出了QSampler-$\beta$，问题转换组件依然不变，优化求解组件更替为提出的MOCEA-D，一种在搜索过程中能评估中间解本身之间差异的多目标搜索算法。算法 \ref{mocead}是MOCEA-D的整体过程。输入参数$seed$是用于算法初始化的预处理种子，它包含了来自浮点约束$\psi$的常量。$timeout$是算法预设的限时超时。$mSize$表示最大的采样数。输出是一个集合，M，包含了满足约束$\psi$的采样。MOCEA-D执行过程可分为如下六个阶段：
+ To address the issue that differences in objective values do not necessarily reflect differences in variables, we propose QSampler-$\beta$. It retains the original problem transformation component and replaces the optimization engine with MOCEA-D, a multi-objective evolutionary algorithm that explicitly evaluates the diversity among intermediate solutions during the search process.
+ Algorithm \ref{mocead} describes the overall process of MOCEA-D. The input parameter $seed$ is a preprocessed seed used for algorithm initialization, containing constants from the floating-point constraint $\psi$. $timeout$ is the preset time limit for the algorithm. $mSize$ represents the maximum number of samples. The output is a set, $M$, which contains the samples that satisfy the constraint $\psi$. The execution process of MOCEA-D can be divided into the following six stages:
+
+%初始化：行1是重置集合M。行2表示用$seed$初始化父代种群$O$，$O$包含$N$个个体。定义一个个体是一个三元组,即，($X, F, D$)。设X={$\alpha(v_1)$, $\alpha(v_2)$,...,$\alpha(v_n)$}，其中n是问题中变量个数。图\ref{vector}是n维64位浮点数向量X的示意图。F是一个tuple（f_1,f_2）并且F属于\mathbb{F}，D表示X的多样性。
+\subsubsection{Initialization}
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.6\linewidth]{fig/x_vector.pdf}
+	\caption{The 64-bit floating-point vector.}
+	\label{vector}
+\end{figure}
+Line 1 resets the set $\mathcal{M}$. Line 2 indicates that the parent population $\mathcal{O}$ is initialized using the $seed$, where $\mathcal{O}$ contains $N$ individuals. An individual is defined as a triplet, \emph{i.e.}, (\( X, F, D \)). Let \( X = \{\alpha(v_1), \alpha(v_2), \dots, \alpha(v_n)\} \), where \( n \) is the number of variables in the problem. Figure \ref{vector} illustrates the \( n \)-dimensional 64-bit floating-point vector \( X \). 
+%\( F \) is a tuple (\( f_1^\psi, f_2^\psi \)), and \( D \) represents the diversity of \( X \). 
+$F$ is a pair $(f_1^\psi, f_2^\psi)$ and $F \in \mathbb{F}$. $D$ denotes the diversity of $X$.
+
+%重组：行10是多算子协同变异，对于种群$O$中的每一个个体，都会从算子池中随机选一个变异算子进行变异操作。算子池中包含传统的重组算子和针对浮点采样问题定制的变异算子，共计13个。算子池中的算子可以归类为：
+%1. 数值级：单点交叉，均匀交叉，移位变异，逆转变异，互换变异，单点变异，模拟二进制交叉，模拟二进制变异，差分变异，特殊数变异会将X上被选中的位置的浮点数替换成特殊数，包括：正负32位（64位）最大最小正规化浮点数，0，-0,1，-1，公式中的常量数。
+%2. Byte级：单点Byte变异将X上被选择的浮点数转化成字节编码，然后再随机更改其中一个字节。指数字节变异将选择的浮点数指数字节随机更改为另一个字节，它能加速算法的收敛性。
+%3. Bit级：单bit翻转变异随机选择X对应二进制编码中的一个bit并进行翻转。考虑x1=x2这个等式约束，其中x1和x2均是32位浮点数。当x1=2.0和x2=36893488147419103000.0时,显然不满足公式。然而，bin(x1)=01000000000000000000000000000000和bin(x2)=01100000000000000000000000000000仅一个bit不相同,，所以bit翻转在此类特殊情况下具有很好的效果。bit均匀翻转突变，X的二进制编码中的每个bit都有一半的概率进行bit翻转，它也能提高等式约束的探索能力。
+\subsubsection{Recombination}
+Line 10 involves multi-operator cooperative mutation. For each individual in the population $\mathcal{O}$, a mutation operator is randomly selected from the operator pool to perform the mutation operation. The operator pool contains 13 operators in total, including traditional recombination operators and customized mutation operators specifically designed for floating-point sampling problems. The operators in the operator pool can be categorized as follows:
+\begin{itemize}%[leftmargin=16pt]
+	\item Numerical level: Single-point crossover \cite{poli1998schema}, Uniform crossover \cite{syswerda1989uniform}, Frame-Shift mutation \cite{de2002mutation}, Reverse mutation \cite{li2012design}, Swap mutation \cite{kora2017crossover}, Single-point mutation \cite{poli1998schema}, Simulated binary crossover \cite{deb2007self}, Simulated binary mutation \cite{deb2007self}, Differential mutation \cite{DBLP:journals/fuin/ChakrabortyRDJA09}, and special number mutation will replace the selected floating-point numbers in $X$ with special numbers, including positive and negative 32-bit (or 64-bit) maximum and minimum normalized floating-point numbers, 0, -0, 1, -1, and constants in the formula.
+	\item Byte level: Single-point byte mutation converts the selected floating-point number in $X$ into a byte encoding and then randomly changes one of the bytes. Exponent byte mutation randomly changes the exponent byte of the selected floating-point number to another byte, which can accelerate the convergence of the algorithm.
+	\item Bit level: Single-bit flip mutation randomly selects a bit in the binary encoding of $X$ and flips it. Consider the equality constraint \( x_1 = x_2 \), where both \( x_1 \) and \( x_2 \) are 32-bit floating-point numbers. When $x_1 = 2.0$ and $x_2 = \seqsplit{36893488147419103000.0}$, it is clear that the constraint is not satisfied. However, $b_{x_1} = \seqsplit{0\ 10000000\ 00000000000000000000000}$ and $b_{x_2} = \seqsplit{0\ 11000000\ 00000000000000000000000}$, which differ by only one bit. Therefore, bit flipping can be highly effective in such special cases. Bit uniform flip mutation allows each bit in the binary encoding of $X$ to have a 50\% probability of being flipped, which also enhances the exploration capability for equality constraints.
+\end{itemize}
+
+%评估：行3和行11计算f1和f2用于评估$\alpha$是否是一个可满足指派。行4-9是获得采样的过程，M是一个集合并重复的采样会被剔除掉。
+\subsubsection{Evaluation}
+Lines 3 and 11 calculate $f_1^\psi$ and $f_2^\psi$ to evaluate whether $\alpha$ is a satisfiable assignment. Lines 4-9 represent the process of obtaining the samples, where $\mathcal{M}$ is a set that removes duplicate samples.
+
+%非支配排序：行12将父代和子代种群合并到$R$。图4是非支配数计算原则，图中有六个点（即i_1，...，i_6）。每个点旁边的数字表示该点被多少个点支配，根据每个点的被支配数升序排序。最后，图中的六个点可以分为4层，即{(i_1)，(i_2), (i_3, i_4), (i_5, i_6)}。行13根据图4的计算原则对$R$进行Pareto非支配排序得到分层后的$\mathcal{L}$。
+\subsubsection{Non-dominated Sorting}
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.6\linewidth]{fig/nondominate.pdf}
+	\caption{The principle of non-dominance.}
+	\label{nondominate}
+\end{figure}
+Line 12 merges the parent and offspring populations into $\mathcal{R}$. Figure \ref{nondominate} illustrates the principle of non-domination count calculation, which shows six points (\emph{i.e.}, $i_1, \dots, i_6$). The number next to each point indicates how many points dominate that particular point. The points are sorted in ascending order based on their domination counts. Ultimately, the six points in the figure can be divided into four layers, namely $\{(i_1), (i_2), (i_3, i_4), (i_5, i_6)\}$. Line 13 performs Pareto non-dominated sorting on $\mathcal{R}$ according to the principle shown in Figure \ref{nondominate}, yielding the stratified list $\mathcal{L}$.
+
+%多样性排序：行14计算非支配层中每个个体的多样性。公式\ref{f13}量化了个体i在$l$层中的多样性，其中i，j表示两个不同的个体，t表示X中的第t个浮点值。惯性思维可以用欧式距离衡量X_i^t和X_j^t之间的距离，但它是不准确的。章节\ref{s2.3}中已经证明这一点。因此我们使用X_i^t和X_j^t的二进制表示之间的汉明距离去表示X_i^t和X_j^t的差异。此外，在多变量浮点公式中，曼哈顿距离的计算效率有明显优势。最后，对于每个l属于$\mathcal{L}$中的个体按D值降序排序后得到$\mathcal{L}'$
+\subsubsection{Diversity Sorting}
+Line 14 calculates the diversity of each individual in the non-dominated layer. Equation \ref{f13} quantifies the diversity of individual \( i \) in layer \( l \), where \( i \) and \( j \) represent two different individuals, and \( t \) denotes the \( t \)-th floating-point value in \( X \). Conventional thinking might use Euclidean distance to measure the distance between \( X_i^t \) and \( X_j^t \), but this is inaccurate, as proven in Section \ref{s2.3}. Hence, we quantify the difference between \( X_i^t \) and \( X_j^t \) by the Hamming distance \cite{DBLP:conf/nips/0002FS12} between the binary representations of \( X_i^t \) and \( X_j^t \). Moreover, in multi-variable floating-point formulas, the Hamming distance has a significant computational efficiency advantage. Finally, for each layer \( l \in \mathcal{L} \), the individuals are sorted in descending order of their \( D \) values to obtain \( \mathcal{L}' \).
+\begin{equation}
+	D_i := \sum_{i \in l}\sum_{j\in l, i\neq j}\sum_{t \in n}H\left( b_{X_i^t}, b_{X_j^t} \right),\qquad l \in \mathcal{L}
+	\label{f13}
+\end{equation}
+
+%种群选择：行15的种群选择机制是从$\mathcal{L}$'选择前N个个体组成新的子代$\mathcal{O}$。图\ref{selectPop}可视化了种群选择方式。种群P和Q合并成一个2*N的种群，对该种群进行非支配排序得到7层。l_1-l_3中的个体被直接继承到下一代，而l_4是临界层，它只能被继承一部分。为了提高子代种群的多样性，因此保留D值更大的个体。特别地，当算法执行到后期，合并后的种群可能同属于一个非支配层时，种群选择将完全根据个体多样性来选择下一代。
+\subsubsection{Population Selection}
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.8\linewidth]{fig/selectPop.pdf}
+	\caption{Offspring population selection strategy.}
+	\label{selectPop}
+\end{figure}
+Line 15 selects the next population by taking the first \( N \) individuals from \( \mathcal{L}' \) to form the new offspring set \( \mathcal{O} \). Figure \ref{selectPop} visualizes the offspring population selection strategy. The populations $\mathcal{O}$ and $\mathcal{Q}$ are merged into a population of size $2 \times N$, which is then subjected to non-dominated sorting to obtain seven layers. The next generation directly inherits individuals in layers $l_1$ to $l_3$, while layer $l_4$ is the critical layer, from which only a portion of individuals can be inherited. To enhance the diversity of the offspring population, individuals with larger $D$ values are retained. Specifically, when the algorithm reaches its later stages and the merged population belongs to the same non-dominated layer, the population selection will be entirely based on individual diversity to choose the next generation.
+
+\paragraph{\textbf{An example}}
+%l是个体的集合可以表示为{(X,F,D),...}，本例子中暂时只考虑F，简化l为{F,...}。假设公式$\psi$包含一个32位浮点变量。假设N是10，合并父代和子代后经过非支配排序形成了下面的非支配层l：
+ Layer \( l \) is a set of individuals, each formally represented as \( (X, F, D) \); for this example we consider only the objective vector \( F \), so we abbreviate \( l \) to \( \{F, \dots\} \). Assume the formula \( \psi \) contains a single 32-bit floating-point variable and set \( N = 10 \). After merging the parent and offspring populations, non-dominated sorting yields the following non-dominated layers \( l \):
+\begin{align}
+	&l_1:\{(0.1,0.1.5),(0.15,0.1)\}\nonumber\\
+	&l_2:\{(0.15,0.15)\}\nonumber\\
+	&l_3:\{(0.15,0.25),(0.2,0.2),(0.25,0.15)\}\nonumber\\
+	&l_4:\{(0.25,0.6),(0.29,0.31),(0.3,0.3),(0.31,0.29),(0.6,0.25)\}\nonumber\\
+	&......\nonumber
+\end{align}
+
+%选择子代时，l_1,l_2,l_3直接选中，总共6个，还差4个达到N，因此，我们需要从临界层l_4中再选择4个个体。假如l_4中各个体的X分别是(2.0),(4.0),(8.9375),(16.0),(32.0)。它们的X对应的二进制表示如下：
+ When selecting offspring, layers \( l_1, l_2, l_3 \) are taken directly, yielding six individuals; four more are needed to reach \( N \). We therefore select four individuals from the critical layer \( l_4 \). Suppose the corresponding \( X \) values in \( l_4 \) are (2.0),(4.0),(8.9375),(16.0), and (32.0). Their binary representations are as follows:
+\begin{align}
+	&0100\ 0000\ 0000\ 0000\ 0000\ 0000\ 0000\ 0000\ (2.0)&\nonumber\\
+	&0100\ 0000\ 1000\ 0000\ 0000\ 0000\ 0000\ 0000\ (4.0)&\nonumber\\
+	&0100\ 0001\ 0000\ 1111\ 0000\ 0000\ 0000\ 0000\ (8.9375)&\nonumber\\
+	&0100\ 0001\ 1000\ 0000\ 0000\ 0000\ 0000\ 0000\ (16.0)&\nonumber\\
+	&0100\ 0010\ 0000\ 0000\ 0000\ 0000\ 0000\ 0000\ (32.0)&\nonumber
+\end{align}
+
+%由公式\ref{f13},可知l_4中每个个体的D值分别是9,10,22,11,12。因此，第一个个体被淘汰，剩余的被保留。第一个个体的X对于SMT覆盖率的贡献最小，理应被淘汰。如果使用欧式距离直接计算，那么得到的D值是52.9375,46.9375,42,56.125,97.0625。从这组D值能发现，第三个个体的D值最小将被丢弃。然而，第三个个体的X对提高SMT覆盖率有着最大的贡献。这个例子应证了使用海明距离计算多样性优于欧式距离。
+% According to Equation \ref{f13}, the \( D \) values for each member are 9, 10, 22, 11, 12. Therefore, the first member is eliminated, while the remaining ones are retained. The first \( X \) contributes the least to SMT coverage and should be discarded. If Euclidean distance are used directly for calculation, the resulting \( D \) values would be 52.9375, 46.9375, 42, 56.125, 97.0625. From this set of \( D \) values, it can be seen that the third member, with the smallest \( D \) value, would be discarded. However, the third member's \( X \) actually contributes the most to improving SMT coverage. This example confirms that using Hamming distance to calculate diversity is superior to using Euclidean distance.
+  Using Equation \ref{f13}, the diversity scores \( D \) of the individuals in layer \( l_4 \) are 9, 10, 22, 11, and 12, respectively. Consequently, the first individual (with the smallest \( D \)) is discarded, while the others are retained; its \( X \) contributes least to SMT coverage and should indeed be removed. 
+  If Euclidean distance were used instead, the resulting diversity values would be 52.9375, 46.9375, 42, 56.125, and 97.0625, which would incorrectly eliminate the third individual, whose \(X\) actually contributes most to improving SMT coverage.
+  This example confirms that using Hamming distance to quantify diversity is superior to using Euclidean distance.

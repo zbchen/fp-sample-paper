@@ -1,0 +1,155 @@
+\section{Evaluation}\label{s4}
+\subsection{Implementation}
+%QSampler 基于 QSF \cite{qsf} 实现，它依赖 Z3 \cite{z3}、LLVM \cite{llvm} 和 NLopt \cite{NLopt} 三大组件。QSampler处理 SMTLIB2 格式 \cite{barrett2010smt} 输入文件时，首先由 Z3 进行语法解析和语义分析，构建表达式树（AST）并执行模型验证；随后 LLVM 采用后序遍历策略生成目标函数的中间表示（IR），在此过程中同步提取公式中的所有常量；最终将生成的函数指针与常量参数传递给实现了MOCEA-D算法的 NLopt 优化器 去完成浮点约束采样。该架构实现了从SMT采样到数值优化的无缝衔接，其中 LLVM 的即时编译特性保障了目标函数的高效执行，而 MOCEA-D 的引入显著提升了浮点SMT采样的有效性。
+QSampler is implemented based on QSF \cite{qsf}, and it relies on three major components: Z3 \cite{DBLP:conf/tacas/MouraB08}, LLVM \cite{llvm}, and NLopt \cite{NLopt}. When processing input files in the SMTLIB2 format \cite{barrett2010smt}, QSampler first uses Z3 to perform syntactic and semantic analysis, constructing an Abstract Syntax Tree (AST) and verifying the model. Subsequently, LLVM employs a post-order traversal strategy to generate the intermediate representation (IR) of the objective function, while simultaneously extracting all constants from the formula. Finally, the generated function pointers and constant parameters are passed to the NLopt optimizer, which implements the MOCEA-D algorithm to complete the floating-point constraint sampling. This architecture achieves seamless integration from SMT sampling to numerical optimization. The just-in-time compilation feature of LLVM ensures efficient execution of the objective function, while the introduction of MOCEA-D significantly improves the effectiveness of floating-point SMT sampling.
+
+\subsection{Research Questions}
+%SMT 覆盖率是主要评估指标。在相同的采样个数下获得更高的SMT覆盖率则说明越有效。我们评估旨在回答下面的研究内容（RQs）：
+%\begin{itemize}
+%	\item \textbf{RQ1}: 采样个数对覆盖率有怎样的影响？
+%	\item \textbf{RQ2}: 相对于最先进的方法，QSampler的效果和效率怎样？
+%	\item \textbf{RQ3}: 相对于最先进的方法，QSampler的效率怎样？
+%	\item \textbf{RQ4}: MOCEA-D能提升QSampler的有效性和效率吗？
+% 	\item \textbf{RQ5}: QSampler能提升concolic testing分析浮点程序的性能吗？
+%\end{itemize}
+%SMT coverage is the primary evaluation metric. Achieving higher SMT coverage with the same number of samples indicates greater effectiveness. Our evaluation aims to answer the following research questions (RQs): 
+Our evaluation addresses the following research questions (RQs):
+\begin{itemize}[leftmargin=16pt]
+	\item \textbf{RQ1}: How does the number of samples affect SMT coverage?
+%	\item \textbf{RQ2}: How does QSampler’s effective compare to state-of-the-art methods?
+	\item \textbf{RQ2}: How effective is QSampler compared to state-of-the-art methods?
+ 	\item \textbf{RQ3}: Can MOCEA-D improve the effectiveness of QSampler?
+ 	\item \textbf{RQ4}: Can QSampler enhance the performance of concolic execution analysis for floating-point programs?
+\end{itemize}
+%\begin{itemize}[leftmargin=16pt]
+%	\item \textbf{RQ1}: How does the number of samples affect SMT coverage?
+%	%	\item \textbf{RQ2}: How does QSampler’s effective compare to state-of-the-art methods?
+%	\item \textbf{RQ2}: How effective and efficiency is QSampler compared to state-of-the-art methods?
+%	\item \textbf{RQ3}: Can MOCEA-D improve the effectiveness and efficiency of QSampler?
+%	\item \textbf{RQ4}: Can QSampler enhance the performance of concolic execution analysis for floating-point programs?
+%\end{itemize}
+
+\subsection{Experimental Setup}
+\subsubsection{Baselines}
+%SMT采样工作还在萌芽阶段，相关工作较少。SMTSAMPLER \cite{xxx}是最先进的位向量公式的采样工作。我们在SMTSAMPLER中实现了对浮点的支持，使其能与我们的方法进行对比。具我了解，JFSampler \cite{xxx}是唯一一个面向浮点公式的SMT采样工作，因此它直接可以作为评估QSampler的baseline。
+SMT sampling is still in its infancy, with relatively few related works. SMTSampler \cite{DBLP:conf/iccad/DutraBS18} represents the state-of-the-art sampling work for bit-vector formulas. We extended SMTSampler to support floating-point numbers so that it can be compared with our approach. As far as know, JFSampler \cite{DBLP:conf/icst/CarrascoCD25} is the first SMT sampler for floating-point formulas, and thus it can directly serve as a baseline for evaluating QSampler.
+
+\subsubsection{Benchmarks}
+%我们在QSF中的两个基准上评估 QSampler的有效性。QF\_FP基准来自于SMT-LIB2的标准benchmarks，包含了266个实例，用于评估 QSampler 的通用性。现实世界浮点程序基准共3493个实例，由于对大规模的实例进行SMT sampling过于耗时，因此我们仅随机选择了大概15%的实例，最后包含524个实例，用于评估 QSampler 的实用性。值得注意的，因为UNSAT的浮点约束公式的采样是无意义的，它的SMT覆盖率始终为0。所以这些基准中都是标记为SAT或者unknown的浮点公式。此外，QSampler不支持fp.isInfinite,fp.isNormal,fp.isSubnormal,and fp.isNaN操作。因此，包含这些操作的基准测试将被排除在外。 
+We evaluated QSampler on the two benchmarks \footnote{https://anonymous.4open.science/r/qsampler} inherited from QSF. 
+The QF\_FP benchmark, consisting of 266 instances from the SMT-LIB2 standard benchmark suite, was used to evaluate the generality of QSampler. The real-world program benchmark contains 3,493 instances. Since SMT sampling on large-scale instances is time-consuming, we randomly selected approximately 15\% of the instances, resulting in a subset of 524 instances, to evaluate the practicality of QSampler.
+%The QF\_FP benchmark, drawn from the standard SMT-LIB2 benchmarks, comprises 266 instances and serves to evaluate the generality of QSampler. The real-world program benchmark, consisting of 539 path constraints collected by KLEE while analysing floating-point programs, is employed to evaluate QSampler’s practicality.
+It is worth noting that sampling for \textsf{UNSAT} floating-point constraint formulas is meaningless, as their SMT coverage is always zero. Therefore, all the floating-point formulas in these benchmarks are marked as \textsf{SAT} or \textsf{UNKNOWN}. In addition, QSampler does not support the operations \textit{fp.isInfinite}, \textit{fp.isNormal}, \textit{fp.isSubnormal}, and \textit{fp.isNaN}. Therefore, benchmarks containing these operations are excluded.
+
+\subsubsection{Configuration}
+%所有实验均在配备 Intel(R) Xeon(R) Gold 6458Q 128 核 CPU @ 3.10GHz 和 1024GB 内存的服务器上进行。所有对比方法的配置均采用论文中的最优推荐设置。每个实例上的采样超时设置是300秒。饱和采样分析实验中设置最大采样个数为5000。对于所提出的QSampler-$\alpha$和QSampler-$\beta$，种群规模设置为 100（这是一个经验值）。所有实验均运行十次，以提高实验结果的可靠性。
+All experiments are conducted on a server equipped with an Intel(R) Xeon(R) Gold 6458Q 128-core CPU @ 3.1GHz and 512GB of memory. The configurations of all compared methods are set according to their optimal recommended settings as described in their respective papers. The sampling timeout is set to 300 seconds for each instance. In the saturation sampling analysis experiment, the maximum number of samples is set to 5000. For the proposed QSampler-$\alpha$ and QSampler-$\beta$, the population size is set to 100, which is determined empirically. All experiments are run ten times to enhance the reliability of the results.
+
+\subsection{Saturation Samples Analysis}\label{s4.4}
+\begin{figure}[t]
+	\centering
+	\begin{subfigure}{0.49\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{fig/266-qf_fp_trend.pdf}
+		%		\caption{60 seconds.}
+		%		\label{mix_solver_smtlib_60}%文中引用该图片代号
+	\end{subfigure}
+	\begin{subfigure}{0.49\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{fig/539-program_trend.pdf}
+		%		\caption{600 seconds.}
+		%		\label{mix_solver_smtlib_600}%文中引用该图片代号
+	\end{subfigure}
+	\caption{Coverage trends with the number of samples on the QF\_FP benchmark (left) and the real-world program benchmark (right).}
+	\label{fig:trend}
+%	\vspace{-4mm}
+\end{figure}
+%\begin{figure*}[t]
+%	\centering
+%	\includegraphics[width=\linewidth]{fig/266-qf_fp_trend.pdf}
+%	\caption{Coverage trend with the number of samples on QF\_FP benchmark.}
+%	\label{trend1}
+%	\vspace{-4mm}
+%\end{figure*}
+%\begin{figure*}[t]
+%	\centering
+%	\includegraphics[width=0.4\linewidth]{fig/539-program_trend.pdf}
+%	\caption{Coverage trend with the number of samples on real-world program benchmark.}
+%	\label{trend2}
+%	\vspace{-4mm}
+%\end{figure*}
+%直观上，更多的采样个数能获得更高的覆盖率。为了研究增加采样个数是否会持续提高覆盖率，我们绘制了覆盖率随采样个数的变化趋势图。图\ref{trend1}-\ref{trend2}分别是在QF_FP基准和real-world Program基准下的趋势图，横轴是采样个数，纵轴是所有满足采样个数的实例的平均覆盖率指标，曲线的阴影部分是标准差。
+%从图\ref{trend1}-\ref{trend2}能发现QSampler和JFSampler在前100个采样中均获得了可观的覆盖率增长，特别是前30个采样能迅速提高覆盖率，这受益于二者的多样性保持机制。随后再增加采样个数，QSampler依然能缓慢提高覆盖率，但JFSampler的覆盖率几乎不变。SMTSampler在QF_FP基准下，覆盖率增长持续缓慢并无法达到20%，特别是在2000采样后有一个极微的覆盖率下降。这个原因是频繁调用SMT（即，z3）消耗了大量时间，使得在规定的时间内无法达到预期的采样个数。对于real-world program 基准，SMTSampler在20到1000个采样区间具有最大的覆盖率增长速度。由于它致力于找到更多的可满足解，没有考虑这些解之间的多样性，因此前20个采样之间的多样性并不高。
+%在QF\_FP基准上，QSampler相较于JFSampler和SMTSampler分别获得了超过1.5倍和3倍的覆盖率。在real-world program基准上，QSampler获得的覆盖率显著优于JFSampler和SMTSampler。更值得重视的是，我们的方法使用个位数的采样获得覆盖率高于SOTA方法用上千个采样达到的覆盖率。此外，所有方法多次运行后的标准差较小，说明稳定性都比较高，其原因是解空间较大，存在多组采样能达到相同的SMT覆盖率。
+%QSampler-$\alpha$在采样前期达到的覆盖率与QSampler-$\beta$相同，但慢慢的劣于QSampler-$\beta$。这是因为QSampler-$\beta$拥有更优的多样性维持策略，能持续生成提高SMT覆盖率的采样。在QF\_FP基准上，二者的覆盖率结果差距不明显，这是因为在标准基准中未包含决策空间和目标空间映射关系不一致的函数函数，比如三角函数，周期函数等。相反，在real-world program基准中包含sin和cos，因此QSampler-$\beta$有一个较明显的优势。
+%整体上，通过实验结果能发现，现存的方法和我们的方法均在达到2000个采样后，覆盖率没有明显的提高。根本原因，在有些实例中的采样覆盖率不可能到达100%。直观原因，越到后面越难获得提高覆盖率的可满足解。因此，我们认为2000是一个可信的饱和采样个数，后续的实验均将采样个数设置为2000。此外，从图\ref{tren1}和\ref{trend2}中的阴影部分能看出，所有方法多次运行的结果保持着一个良好的稳定性。
+Intuitively, a larger number of samples should yield higher coverage. To investigate whether increasing the number of samples would continuously improve coverage, we plotted the trend of coverage as a function of the number of samples. Figure \ref{fig:trend} show the trend charts under the QF\_FP benchmark and the real-world program benchmark, respectively, with the number of samples on the x-axis and the average coverage metric for all instances satisfying the number of samples on the y-axis. The shaded areas around the curves represent the standard deviation.
+
+From Figure \ref{fig:trend}, we can observe that both QSampler and JFSampler achieved substantial coverage growth in the first 100 samples, with particularly rapid increases in the first 30 samples. This is attributed to their diversity maintenance mechanisms. Beyond this point, QSampler continued to show gradual coverage improvement with additional samples, while JFSampler's coverage remained almost unchanged. SMTSampler exhibited consistently slow coverage growth under the QF\_FP benchmark and failed to reach 20\% coverage. There is even a slight decrease in coverage after 2000 samples. This is because frequent calls to the SMT solver (\emph{i.e.}, Z3) consumed a significant amount of time, preventing it from achieving the expected number of samples within the given time limit. For the real-world program benchmark, SMTSampler have the highest coverage growth rate between 20 and 1000 samples. Since it focuses on finding more satisfiable solutions without considering the diversity among them, the diversity in the first 20 samples is relatively low.
+
+On the QF\_FP benchmark, QSampler achieved over 1.5 times and 3 times higher coverage than JFSampler and SMTSampler, respectively. On the real-world program benchmark, QSampler achieved significantly higher coverage than JFSampler and SMTSampler. More importantly, our method achieved higher coverage with single-digit samples than the state-of-the-art methods achieved with thousands of samples. Moreover, the small standard deviations of the results from multiple runs of all methods indicate high stability. This is because the solution space is large, and there are multiple sets of samples that can achieve the same SMT coverage.
+
+QSampler-$\alpha$ achieves the same coverage as QSampler-$\beta$ in the early stages of sampling but gradually falls behind QSampler-$\beta$. This is because QSampler-$\beta$ has a superior diversity maintenance strategy, which can continuously generate samples that improve SMT coverage. On the QF\_FP benchmark, the coverage gap between the two is not significant, as the standard benchmark does not include functions with inconsistent mappings between the decision space and the objective space, such as trigonometric functions and periodic functions. In contrast, the real-world program benchmark includes functions such as \textsf{sin} and \textsf{cos}, which gives QSampler-$\beta$ a more pronounced advantage.
+
+Overall, the experimental results indicate that both existing methods and our approach did not show significant improvements in coverage after reaching 2000 samples. The fundamental reason is that some instances inherently cannot achieve 100\% coverage. Intuitively, it becomes increasingly difficult to obtain satisfiable solutions that contribute to coverage improvement as the sampling progresses. Therefore, we consider 2000 to be a credible saturation point for the number of samples, and all subsequent experiments are conducted with a sample size of 2000.
+In addition, the shaded regions in Figures reveal that all methods exhibit high stability.
+
+%\begin{tcolorbox}
+%	\textbf{RQ1} 答案：前 100 个样本可以快速提高 SMT 覆盖率，之后覆盖率增长速度减缓，并在 2000 个样本时达到饱和。\\
+%	\textbf{RQ2} 答案：QSampler 仅使用少量样本即可达到与最先进方法使用数千个样本所达到的SMT覆盖率相同说明QSampler具有更高的有效性。
+%	\textbf{RQ3} 答案：在QF\_FP上MOCEA-D对QSampler的效率上的提升较小，但在real-world program基准上有一个可观的效率提升。
+%\end{tcolorbox}
+\begin{tcolorbox} 
+	Answer to \textbf{RQ1}: The first 100 samples can rapidly increase the SMT coverage, after which the coverage growth slows down and reaches saturation at 2000 samples.\\
+	Answer to \textbf{RQ2}: QSampler achieves the same SMT coverage with only a small number of samples as state-of-the-art methods do with thousands of samples, demonstrating higher effectiveness.\\
+	Answer to \textbf{RQ3}: MOCEA-D brings only a minor effectiveness improvement to QSampler on QF\_FP benchmarks, but shows a noticeable effectiveness gain on real-world program benchmarks.
+\end{tcolorbox}
+
+\subsection{Maximum Sampling Analysis}
+\begin{figure}[t]
+	\centering
+	\begin{subfigure}{0.49\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{fig/266-qf_fp_box.pdf}
+		%		\caption{60 seconds.}
+		%		\label{mix_solver_smtlib_60}%文中引用该图片代号
+	\end{subfigure}
+	\begin{subfigure}{0.49\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{fig/539-program_box.pdf}
+		%		\caption{600 seconds.}
+		%		\label{mix_solver_smtlib_600}%文中引用该图片代号
+	\end{subfigure}
+	\caption{Coverage distributions for the QF\_FP benchmark (left) and the real-world program benchmark (right).}
+	\label{fig:box}
+	\vspace{-4mm}
+\end{figure}
+
+%\begin{figure}[t]
+%	\centering
+%	\includegraphics[width=\linewidth]{fig/266-qf_fp_box.pdf}
+%	\caption{Coverage distributions for the QF\_FP benchmarks.}
+%	\label{box1}
+%	\vspace{-4mm}
+%\end{figure}
+%\begin{figure}[t]
+%	\centering
+%	\includegraphics[width=\linewidth]{fig/539-program_box.pdf}
+%	\caption{Coverage distributions for the real-world program benchmarks.}
+%	\label{box2}
+%	\vspace{-4mm}
+%\end{figure}
+
+%图\ref{box1}和图\ref{box2}呈现了所有方法在采样数为2000时的覆盖率分布情况，箱型图中的每个结果均是多次运行的覆盖率均值。从图\ref{box1}能发现，QSampler在QF_\FP基准上的统计结果显著优于SMTSampler和JFSampler。特别地，SMTSampler在大多数实例上获得了0%的覆盖率，其原因是它不能成功求解这些浮点约束。JFSampler在大多数实例上的覆盖率低于10\%，其原因是JFSampler获得的采样解缺乏多样性。QSampler-$\beta$的上四分位高于QSampler-$\alpha$，说明MOCEA-D有益于QSampler-$\beta$达到更高的SMT覆盖率。因为MOCEA-D能提高解本身之间的多样性而非目标值。所有方法的下四分位均为0\%，这说明在QF_FP基准中有部分实例可能是没有可满足解的。
+%在real-world program基准上，SMTSampler下四分位为0\%，说明它在四分之一的实例上采样失败，这是因为SMTSampler求解能力弱的原因。JFSampler的覆盖率好于其在QF_\FP上的结果，其原因是该基准上有较多的非线性公式。QSampler在该基准上依然优于其它方法。整体上，QSampler-$\beta$优于QSampler-$\alpha$，说明MOCEA-D在大多数实例上能提高采样的多样性，进而提高SMT覆盖率。
+ Figure \ref{fig:box} display the coverage distribution of all methods when the sample size is 2000. Each result in the box plots represents the average coverage obtained from multiple runs. 
+ QSampler's statistical results on the QF\_FP benchmark are significantly better than those of SMTSampler and JFSampler. Specifically, SMTSampler achieves 0\% coverage on most instances because it fails to solve these floating-point constraints. JFSampler's coverage is below 10\% on most instances, due to the lack of diversity in the samples it generates. The upper quartile of QSampler-$\beta$ is higher than that of QSampler-$\alpha$, indicating that MOCEA-D helps QSampler-$\beta$ achieve higher SMT coverage. This is because MOCEA-D enhances the diversity among the solutions themselves rather than the objective values. The lower quartile of all methods is 0\%, which suggests that some instances in the QF\_FP benchmark may have no satisfiable solutions.
+
+ On the real-world program benchmark, the lower quartile of SMTSampler is 0\%, indicating that it fails to sample on a quarter of the instances due to its weak solving capability. JFSampler's coverage is better than its results on QF\_FP, because there are more non-linear formulas in this benchmark. QSampler still outperforms the other methods on this benchmark. Overall, QSampler-$\beta$ outperforms QSampler-$\alpha$, indicating that MOCEA-D can enhance the diversity of samples on most instances, thereby improving SMT coverage.
+
+\begin{tcolorbox}
+%	1) Answer to \textbf{RQ2}: 在相同的采样数量下，QSampler比最先进的方法获得了更高的SMT覆盖率说明QSampler具有更高的有效性。
+%	2) Answer to \textbf{RQ3}: 在相同的采样数量下，QSampler-$\beta$比QSampler-$\alpha$更优的SMT覆盖率说明MOCEA-D能提升QSampler的有效性。
+ Answer to \textbf{RQ2}: With the same number of samples, QSampler achieves higher SMT coverage than state-of-the-art methods, demonstrating its superior effectiveness.\\
+ Answer to \textbf{RQ3}: With the same number of samples, QSampler-$\beta$ achieves better SMT coverage than QSampler-$\alpha$, indicating that MOCEA-D enhances the effectiveness of QSampler.
+\end{tcolorbox}

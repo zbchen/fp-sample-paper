@@ -1,0 +1,159 @@
+\documentclass[acmsmall,screen,review,anonymous]{acmart}
+
+\usepackage{seqsplit}
+\usepackage{tcolorbox}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{framed} 
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}  % Use Input in the format of Algorithm  
+\renewcommand{\algorithmicensure}{\textbf{Output:}} % Use Output in the format of Algorithm 
+
+\newcommand{\Name}{\textsf{QSF}}
+\newcommand{\SmtSixty}{15.72X}
+\newcommand{\SmtSixHundred}{87.48X}
+\newcommand{\RWPSixty}{22.44X}
+\newcommand{\RWPSixHundred}{29.23X}
+
+%\setcopyright{cc}
+%\setcctype{by-nc}
+%\acmDOI{10.1145/3715739}
+%\acmYear{2025}
+%\acmJournal{PACMSE}
+%\acmVolume{2}
+%\acmNumber{FSE}
+%\acmArticle{FSE024}
+%\acmMonth{7}
+%\received{2024-09-16}
+%\received[accepted]{2025-01-14}
+
+\begin{document}
+
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{High-Diversity SMT Sampling for Floating-Point Constraints}
+
+\author{Xu Yang}
+\orcid{0000-0002-6177-9164}
+\affiliation{%
+	\department{State Key Laboratory of Complex \& Critical Software Environment, College of Computer Science and Technology}
+	\institution{National University of Defense Technology}
+	\city{Changsha}
+	\state{Hunan}
+	\country{China}
+}
+\email{xuyang369@nudt.edu.cn}
+
+\author{Zhenbang Chen}
+\orcid{0000-0002-4066-7892}
+\affiliation{%
+	\department{State Key Laboratory of Complex \& Critical Software Environment, College of Computer Science and Technology}
+	\institution{National University of Defense Technology}
+	\city{Changsha}
+	\state{Hunan}
+	\country{China}
+}
+\email{zbchen@nudt.edu.cn}
+\authornotemark[1]
+
+
+\author{Wei Dong}
+\orcid{0000-0002-8033-7943}
+\affiliation{%
+	\department{State Key Laboratory of Complex \& Critical Software Environment, College of Computer Science and Technology}
+	\institution{National University of Defense Technology}
+	\city{Changsha}
+	\state{Hunan}
+	\country{China}
+}
+\email{wdong@nudt.edu.cn}
+
+\author{Ji Wang}
+\orcid{0000-0003-0637-8744}
+\affiliation{%
+	\department{State Key Laboratory of Complex \& Critical Software Environment, College of Computer Science and Technology}
+	\institution{National University of Defense Technology}
+	\city{Changsha}
+	\state{Hunan}
+	\country{China}
+}
+\email{wj@nudt.edu.cn}
+\authornote{Zhenbang Chen and Ji Wang are the corresponding authors.}
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+\begin{abstract}
+  SMT sampling for floating-point constraints aims to generate multiple satisfying assignments for a given constraint formula and has gained increasing attention in software testing and verification. Unlike enumerating all satisfying models, SMT sampling seeks to produce a diverse subset of solutions to support downstream tasks. However, most existing methods suffer from poor diversity, often requiring a large number of samples to achieve sufficient coverage.
+  
+  This paper presents a high-diversity SMT sampling technique for floating-point constraints. We first transform the SMT sampling task into a bi-objective optimization problem using the constraint transformation framework of QSF (\emph{i.e.}, an efficient solver for floating-point constraints). We then introduce MOCEA-D, a multi-objective evolutionary algorithm that enhances diversity in the decision space and identifies multiple well-distributed satisfying models in a single run.
+  
+  We evaluate our approach on both QF\_FP SMT-LIB2 and real-world floating-point program benchmarks. Experimental results show that our method achieves SMT coverage comparable to state-of-the-art techniques, using fewer than ten samples compared to thousands required by existing methods.
+  
+  In addition, we propose a novel concolic execution strategy based on SMT sampling. By replacing the traditional SMT solver with our SMT sampler, we generate multiple inputs satisfying path prefix constraints and use concrete execution to explore path suffixes, thereby reducing solver invocations. Experiments on floating-point programs from the GNU Scientific Library demonstrate that our approach significantly improves branch coverage compared to traditional concolic execution. 
+\end{abstract}
+
+\begin{CCSXML}
+	<ccs2012>
+	<concept>
+	<concept_id>10011007.10011074.10011784</concept_id>
+	<concept_desc>Software and its engineering~Search-based software engineering</concept_desc>
+	<concept_significance>500</concept_significance>
+	</concept>
+	<concept>
+	<concept_id>10011007.10011074.10011099.10011102.10011103</concept_id>
+	<concept_desc>Software and its engineering~Software testing and debugging</concept_desc>
+	<concept_significance>500</concept_significance>
+	</concept>
+	</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Software and its engineering~Software testing and debugging}
+\ccsdesc[500]{Software and its engineering~Search-based software engineering}
+
+\keywords{SMT, Sampling, Floating-Point Constraint, Multi-Objective Optimization, Search-Based}
+
+%%
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+\input{sec1} % introduction
+
+\input{sec2} % background and motivation
+
+\input{sec3} % approach
+
+\input{sec4} % implementatino and evaluation
+
+\input{sec5} % application
+
+\input{sec6} % discussion
+
+\input{sec7} % related work
+
+\input{sec8} % conclusion
+
+\section*{Data Availability} 
+the artifacts of this work are available at \url{https://anonymous.4open.science/r/qsampler}.
+
+%\section*{Acknowledgments}
+%This research was supported by National Key R\&D Program of China (No. 2022YFB4501903) and the NSFC Programs (No. 62172429, 62032024 and U2341212).
+
+\newpage
+
+%%%
+%%% The next two lines define the bibliography style to be used, and
+%%% the bibliography file.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{reference}
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-acmsmall-conf.tex'.

@@ -1,0 +1,142 @@
+\section{Background and Motivation}\label{s2}
+
+\subsection{Floating-Point Numbers}
+Real numbers in computer systems are approximated using floating-point representations, with IEEE 754 being the predominant standard~\cite{DBLP:books/daglib/0015532}. A floating-point number ($\mathcal{F}$) consists of three components: the sign bit ($\mathcal{T}$), the exponent ($\mathcal{E}$), and the significand or mantissa ($\mathcal{S}$). Its value can be mathematically expressed as:
+\begin{equation}
+	\mathcal{F} := (-1)^\mathcal{T} \times \mathcal{S} \times 2^\mathcal{E}.
+	\label{eq:fp_formula}
+\end{equation}
+The sign bit $\mathcal{T} \in \{0,1\}$ determines the sign of the number. The significand $\mathcal{S} = 1.m_1m_2\ldots m_n$ includes an implicit leading 1 followed by the fractional bits. The exponent is defined as $\mathcal{E} = \mathcal{E}' - (2^{p-1} - 1)$, where $\mathcal{E}'$ is the biased exponent and $p$ is the exponent bit width.
+
+The IEEE 754 standard defines multiple precision formats, among which the most commonly used are:
+\begin{itemize}[leftmargin=16pt]
+	\item Single precision (32-bit): 8-bit exponent ($p=8$) with a bias of 127, and a 23-bit significand.
+	\item Double precision (64-bit): 11-bit exponent ($p=11$) with a bias of 1023, and a 52-bit significand.
+\end{itemize}
+For example, the single-precision binary representation \seqsplit{0\ 01111111\ 11000000000000000000000} corresponds to $\mathcal{T}=0$, $\mathcal{E}'=127$, $\mathcal{E}=0$, and $\mathcal{S}=1.75$, resulting in the numerical value $1.75 \times 2^{0} = 1.75$.
+
+The range of normalized floating-point numbers is determined by the minimum and maximum exponents, along with the significand precision. It can be expressed as:
+\[
+\pm \left(2 - 2^{-q} \right) \times 2^{\mathcal{E}_{\max}} \quad \text{to} \quad \pm 1.0 \times 2^{\mathcal{E}_{\min}}.
+\]
+where $q$ is the number of significand bits. In single precision, with $\mathcal{E}_{\max} = 127$ and $\mathcal{E}_{\min} = -126$, and $q = 23$, the representable range becomes:
+\[
+[-(2 - 2^{-23}) \times 2^{127},\quad -(1.0 \times 2^{-126})] \cup [1.0 \times 2^{-126},\quad (2 - 2^{-23}) \times 2^{127}].
+\]
+
+\subsection{Floating-Point Constraints}
+Let $\mathbb{F}$ denote the domain of floating-point numbers. Let $\mathbb{V}$ be the set of all floating-point variables.
+We define floating-point constraints through the following syntactic constructs:
+\begin{align}
+	e :=\ &c\ |\ v\ |\ e_1 \otimes e_2\ |\ g(e_1,\ldots,e_n) \\
+	\phi :=\ &\neg\phi\ |\ \phi_1 \land \phi_2\ |\ \phi_1 \lor \phi_2\ |\ e_1 \bowtie e_2
+\end{align}
+where:
+\begin{itemize}[leftmargin=16pt]
+	\item $\otimes \in \{+,-,\times,/\}$ represents basic floating-point arithmetic operations.
+	\item $\bowtie\ \in \{<,\leq,>,\geq,=,\neq\}$ denotes comparison operators.
+	\item $c \in \mathbb{F}$ is a floating-point constant.
+	\item $v \in \mathbb{V}$ is a floating-point variable.
+	\item $g$ denotes a function with $n$ parameters (either library or user-defined).
+\end{itemize}
+
+%The set of all such constraints is denoted by $\mathbb{C}$. 
+By applying De Morgan's laws \cite{copi2016introduction}, any constraint $\phi$ can be converted to negation-free Conjunctive Normal Form (CNF) \cite{bradley2007calculus}:
+\begin{equation}
+	\psi = \bigwedge_{i=1}^I \bigvee_{j=1}^{J_i} e_{i,j} \bowtie_{i,j} e'_{i,j}.
+\end{equation}
+Here, each disjunction $\bigvee_{j=1}^{J_i}$ represents a clause containing $J_i$ literals (atomic constraints), and the entire expression consists of $I$ such clauses (constraints) connected by conjunction.
+
+\subsection{QSF}\label{s2.3}
+
+\subsubsection{Problem Transformation}
+The floating-point constraint solving problem is transformed into a bi-objective optimization:
+\begin{equation}
+	\begin{cases}
+		\min & F^\psi(\alpha) := \left(f_1^\psi(\alpha), f_2^\psi(\alpha)\right), \\
+		\text{s.t.} & \alpha \in \Omega.
+	\end{cases}
+	\label{f4}
+\end{equation}
+where $f_1^\psi(\alpha)$ represents the number of unsatisfied constraints in $\psi$ under the assignment $\alpha$. $f_2^\psi(\alpha)$ represents the sum of the violation degrees of unsatisfied constraints in $\psi$ under the assignment $\alpha$. $\Omega$ is the assignment space. 
+
+The objective functions are defined as:
+\begin{align}
+	f_1^\psi(\alpha) &:= \frac{1}{n}\sum_{i\in I}\prod_{j\in J_i} \mathbb{I}[\neg\alpha(e_{i,j}\bowtie_{i,j}e'_{i,j})]. \label{f5} \\
+	f_2^\psi(\alpha) &:= \frac{1}{n}\sum_{i\in I}\min_{j\in J_i} \mathcal{G}(e_{i,j}\bowtie_{i,j}e'_{i,j},\alpha). \label{f7}
+\end{align}
+where $\mathbb{I}$ is the indicator function (1 if the condition is true, 0 otherwise). $\alpha(e)$ evaluates expression $e$ under assignment $\alpha$. $n$ is the constraint count. 
+
+The violation degree $\mathcal{G}$ is computed as follows:
+\begin{equation}
+	\mathcal{G}(e_1\bowtie e_2,\alpha) := 
+	\begin{cases}
+		\mathbb{I}[\neg\alpha(e_{i,j}\bowtie_{i,j}e'_{i,j})] & \bowtie\ \in \{\neq\}, \\
+		\frac{H(b_{\alpha(e_1)},b_{\alpha(e_2)})}{m} & \bowtie\ \in \{=\}, \\
+		\frac{|u_{\alpha(e_1)}-u_{\alpha(e_2)}| + \kappa}{2^m-1} & \text{otherwise}.
+	\end{cases}
+	\label{f10}
+\end{equation}
+where \( H \) denotes the Hamming distance \cite{DBLP:conf/nips/0002FS12}, \( b_x \) is the binary representation of the floating-point number \( x \), \( u_x \) is the unsigned integer representation of the floating-point number \( x \), and \( m \) is the bit width of the floating-point number, and $\kappa=1$ for $\{<,>\}$ else $0$. 
+
+Unsigned integer conversion prevents underflow:
+\begin{equation}
+	u_x := 
+	\begin{cases}
+		bv2uint(bin(x)) & x\geq 0, \\
+		2^{m-1}-bv2uint(bin(x)) & x<0.
+	\end{cases}
+	\label{f9}
+\end{equation}
+Key features:
+\begin{itemize}[leftmargin=16pt]
+	\item Hamming distance captures bit-level similarity (\emph{e.g.}, 2.0 vs 3.7e19 yields distance 1).
+	\item Integer conversion avoids floating-point underflow (\emph{e.g.}, 1.0 vs 2.0 yields 0.00195).
+	\item Normalization ensures $\mathcal{G}\in[0,1]$.
+\end{itemize}
+
+\subsubsection{Pareto optimal}
+%在多目标优化中，判断一个中间解的好坏需要考虑多个目标函数值。因此定义了一种Pareto支配原则来评估中间解的优劣。对于任意两个指派$\alpha_1, \alpha_2 \in \mathbb{F}$, 我们定义$\alpha_1 \prec \alpha_2$ when:
+In multi-objective optimization, evaluating the quality of an intermediate solution requires considering multiple objective function values. Therefore, a Pareto dominance principle is defined to assess the superiority of intermediate solutions. For any two assignments \(\alpha_1, \alpha_2 \in \Omega\), we define \(\alpha_1 \prec \alpha_2\) when \cite{fdv}:
+\begin{itemize}[leftmargin=16pt]
+	\item $f^\psi_i(\alpha_1) \leq f^\psi_i(\alpha_2)$ for all $i \in \{1,2\}$.
+	\item $f^\psi_j(\alpha_1) < f^\psi_j(\alpha_2)$ for at least one $j \in \{1,2\}$.
+\end{itemize}
+
+\subsection{SMT Sampling Coverage Metric}
+%SMT 覆盖率度量最早由 SMTSampler 工作提出，用于评估采样解的多样性。QF_AUFBV 输入公式可被表示为一棵抽象语法树（AST），其中内部节点对应需被评估的布尔、位向量或浮点子表达式。在样本评估过程中，系统会跟踪每个内部节点的每一位比特。当某个位在所有采样结果中同时取到 0 和 1 时，覆盖率计数器增加 1。
+
+%考虑约束$(x+1)>=x$，其中x是32位浮点变量。该公式的抽象语法树中有唯一的内部节点，即$x+1$。假设通过采样获得了两个可满足解0和-2，那么x+1节点的值对应的二进制分别是00000000000000000000000000000000和11000000000000000000000000000000。显然，这个浮点节点二进制的前两位均接受到了0和1，而其余位仅接受了0。因此，SMT覆盖率的计算方式如下：
+The SMT coverage metric was originally proposed in the SMTSampler work to evaluate the diversity of generated samples. The QF\_AUFBV input formula can be represented as an abstract syntax tree (AST), where internal nodes correspond to Boolean, bit-vector, or floating-point sub-expressions that are subject to evaluation. During sample evaluation, every bit of each internal node is tracked. The coverage metric is incremented by one for each bit that takes both possible values (0 and 1) across all generated samples.
+
+Consider the constraint $(x + 1) \geq x$, where $x$ is a 32-bit floating-point variable. The abstract syntax tree of this formula has a single internal node, namely \( x + 1 \). Suppose two satisfiable solutions, $-1$ and $-3$, are obtained via sampling. The corresponding binary representations of the \( x + 1 \) node are \seqsplit{0\ 00000000\ 00000000000000000000000} and \seqsplit{1\ 10000000\ 00000000000000000000000}, respectively. As observed, the first two bits of this floating-point node’s binary encoding have taken both 0 and 1, while the remaining bits have only taken 0. Therefore, the SMT coverage is calculated as follows:
+\begin{align}
+	\frac{covered_{bits}}{total_{bits}} \times 100 = \frac{2}{32}\times 100 = 6.25\%.
+\end{align}
+
+%SMT 覆盖率是实验章节\ref{s4}中的主要评估指标。我们定义在相同的采样个数下达到更高的SMT覆盖率说明方法越有效。还定义达到相同的覆盖率所需的采样个数越少说明方法越有效。
+SMT coverage is the primary evaluation metric in the experimental section (Section~\ref{s4}). A method is considered more effective if it achieves higher SMT coverage with the same number of samples. A method is considered more effective if it requires fewer samples to reach the same level of SMT coverage.
+
+%SMT coverage is the primary evaluation metric in the experimental section (Section~\ref{s4}). A method is considered more effective if it achieves higher SMT coverage with the same number of samples. A method is considered more efficient if it requires fewer samples to reach the same level of SMT coverage.
+
+\subsection{Motivation}
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.6\linewidth]{fig/motivation_trend.pdf}
+	\caption{Coverage trend with the number of samples on QF\_FP benchmark.}
+	\label{motivation}
+\end{figure}
+%SMT 采样器可以基于已有 SMT 求解器自然扩展而来，它通过逐个调用 Z3 one by one的生成采样。由于它需要频繁调用Z3求解器并仅仅关心寻找可满足解，所以它在采样效率和多样性上可能较差。
+%JFSampler 是第一个针对浮点理论的 SMT 采样器，它将多样性编码到 fuzzing 程序中，并基于覆盖率引导采样过程。由于它仅利用了覆盖率信息未考虑中间解中间的信息交流，所以采样多样性可能未充分体现出来。
+%
+%为了验证上述可能存在的问题，我们对SMTSampler和JFSampler进行了小规模的实验。图 \ref{motivation} 展示了在 QF_FP 基准上，随着采样数量增加，SMTSampler 和 JFSampler 的 SMT 覆盖率趋势。如图所示，SMTSampler 的 SMT 覆盖率增长缓慢且平稳，在采样数达到约 1000 后基本趋于饱和。其主要关注找到可满足解，缺乏多样性保持机制。相比之下，JFSampler 在采样数达到 100 后覆盖率几乎不再增长。它仅在个体种子层面考虑多样性，未对整个种子集合的多样性进行维护。
+%综上，二者通过增加采样数并未显著提高 SMT 覆盖率，最终也未达到理想的覆盖效果。为此，本文提出了一种新型 SMT 采样方法，该方法能高效生成多样性更强的样本，在样本数量较少的情况下实现更高的 SMT 覆盖率。
+
+ SMT samplers can be naturally extended from existing SMT solvers by generating samples through one-by-one calls to Z3. Since it frequently calls the Z3 solver and focuses only on finding satisfiable solutions, it may exhibit low efficiency and poor diversity in sampling.
+ JFSampler is the first SMT sampler for floating-point theory. It encodes diversity into fuzzing programs and guides the sampling process based on coverage information. However, since it only leverages coverage data and does not consider information exchange among intermediate solutions, the resulting sample diversity may be insufficient.
+ 
+ To examine the potential limitations discussed above, we conduct a preliminary experiment on SMTSampler and JFSampler. Figure~\ref{motivation} illustrates the SMT coverage trends of SMTSampler and JFSampler on QF\_FP benchmarks as the number of samples increases. As shown in the figure, SMTSampler achieves slow and steady growth in SMT coverage, which saturates around 1000 samples. This is because it focuses only on satisfiability and lacks any diversity maintenance strategy. JFSampler shows almost no improvement after generating 100 samples. While it encodes diversity at the individual seed level, it fails to maintain diversity across the global seed pool.
+ In summary, neither method improves SMT coverage by increasing the number of samples, and both fail to achieve adequate coverage. To address this, we propose a novel SMT sampling method that quickly generates high-diversity samples and achieves substantial SMT coverage with significantly fewer samples.
+
+%QSF 在浮点约束求解中已被证明具有较高的效率。它采用群体智能方法，一旦找到可满足解便立即终止搜索。然而，这种策略未能完全释放 QSF 在约束求解中的潜力：它在同一时刻可能找到多个可满足解，却只随机返回其中一个。由于原始 QSF 的目标是尽快找到任意可满足解，而未关注解的多样性，因此其生成的可满足解可能缺乏差异性。为了解决这一问题，我们基于 QSF 开发了一种既高效又具备多样性的 SMT 采样器。
+QSF has demonstrated high efficiency in solving floating-point constraints. It adopts a swarm intelligence approach and terminates as soon as a satisfiable solution is found. However, its full potential in constraint solving is not fully leveraged: QSF often discovers multiple satisfiable solutions simultaneously but returns only one at random. Since the original design of QSF focuses solely on finding any satisfiable solution without emphasizing diversity, the generated solutions may lack variation. To address this, we develop a new SMT sampler based on QSF that combines both efficiency and diversity.
