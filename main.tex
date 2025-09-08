@@ -36,7 +36,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{High-Diversity SMT Sampling for Floating-Point Constraints}
+\title{Multi-Objective Optimization for SMT Sampling of Floating-Point Constraints}
 
 \author{Xu Yang}
 \orcid{0000-0002-6177-9164}
@@ -88,14 +88,21 @@
 %%
 %% The abstract is a short summary of the work to be presented in the
 %% article.
+%浮点约束的 SMT 采样旨在为给定的约束公式生成多个满足分配，并在软件测试和验证领域引起了越来越多的关注。与枚举所有满足分配模型不同，SMT 采样旨在生成一个多样化的解决方案子集，以支持下游任务。然而，大多数现有方法只能逐个生成采样并存在多样性较差的问题，通常需要大量样本才能达到足够的覆盖率。
+%
+%本文提出了基于多目标优化的浮点约束SMT采样方法，它能同时生成多个采样并维持采样的多样性。该方法首先将 SMT 采样任务转换为双目标优化问题，优化问题的Pareto最优解对应于浮点约束公式的采样。然后，我们引入了一种增强决策空间多样性的多目标进化算法，它能同时搜寻多个解，搜索过程中会优先保留高差异性的中间解，从而找到高多样性的采样。
+%
+%我们在 QF\_FP SMT-LIB2 和真实浮点程序基准测试中评估了我们的方法。实验结果表明，我们的方法实现了与最先进技术相当的 SMT 覆盖率，而现有方法则需要数千个样本，仅需不到十个样本。
+%此外，我们提出了一种基于 SMT 采样的新型 concolic 执行策略。通过用我们的 SMT 采样器替换传统的 SMT 求解器，我们生成多个满足路径前缀约束的输入，并使用具体执行来探索路径后缀，从而减少求解器调用次数。在 GNU 科学库的浮点程序上进行的实验表明，与传统的 concolic 执行相比，我们的方法显著提高了分支覆盖率。
 \begin{abstract}
-  SMT sampling for floating-point constraints aims to generate multiple satisfying assignments for a given constraint formula and has gained increasing attention in software testing and verification. Unlike enumerating all satisfying models, SMT sampling seeks to produce a diverse subset of solutions to support downstream tasks. However, most existing methods suffer from poor diversity, often requiring a large number of samples to achieve sufficient coverage.
+  SMT sampling for floating-point constraints aims to generate multiple satisfying assignments for a given constraint formula and has gained increasing attention in software testing and verification. Unlike enumerating all satisfying models, SMT sampling seeks to produce a diverse subset of solutions to support downstream tasks. However, most existing methods can only generate samples one by one and suffer from poor diversity, often requiring a large number of samples to achieve sufficient coverage.
   
-  This paper presents a high-diversity SMT sampling technique for floating-point constraints. We first transform the SMT sampling task into a bi-objective optimization problem using the constraint transformation framework of QSF (\emph{i.e.}, an efficient solver for floating-point constraints). We then introduce MOCEA-D, a multi-objective evolutionary algorithm that enhances diversity in the decision space and identifies multiple well-distributed satisfying models in a single run.
+%  This paper presents a high-diversity SMT sampling technique for floating-point constraints. We first transform the SMT sampling task into a bi-objective optimization problem using the constraint transformation framework of QSF (\emph{i.e.}, an efficient solver for floating-point constraints). We then introduce MOEA-DSD, a multi-objective evolutionary algorithm that enhances diversity in the decision space and identifies multiple well-distributed satisfying models in a single run. 
+  This paper presents a multi-objective optimization-based SMT sampling method for floating-point constraints, which can simultaneously generate multiple samples while maintaining diversity. The sampling task is formulated as a bi-objective optimization problem, where Pareto-optimal solutions correspond to valid samples of the constraint formula. To further enhance diversity, a multi-objective evolutionary algorithm with decision space diversity is introduced, which prioritizes solutions with higher dissimilarity during the search. Experimental results demonstrate that the proposed method significantly outperforms existing approaches in both sampling efficiency and diversity.
   
   We evaluate our approach on both QF\_FP SMT-LIB2 and real-world floating-point program benchmarks. Experimental results show that our method achieves SMT coverage comparable to state-of-the-art techniques, using fewer than ten samples compared to thousands required by existing methods.
-  
-  In addition, we propose a novel concolic execution strategy based on SMT sampling. By replacing the traditional SMT solver with our SMT sampler, we generate multiple inputs satisfying path prefix constraints and use concrete execution to explore path suffixes, thereby reducing solver invocations. Experiments on floating-point programs from the GNU Scientific Library demonstrate that our approach significantly improves branch coverage compared to traditional concolic execution. 
+%  In addition, we propose a novel concolic execution strategy based on SMT sampling. By replacing the traditional SMT solver with our SMT sampler, we generate multiple inputs satisfying path prefix constraints and use concrete execution to explore path suffixes, thereby reducing solver invocations. Experiments on floating-point programs from the GNU Scientific Library demonstrate that our approach significantly improves branch coverage compared to traditional concolic execution. 
+  In addition, we propose an SMT sampling-based concolic execution strategy that reduces solver calls by generating multiple inputs satisfying path-prefix constraints. Experiments on GNU Scientific Library programs show that it significantly improves branch coverage over traditional concolic execution.
 \end{abstract}
 
 \begin{CCSXML}
@@ -131,7 +138,7 @@
 
 \input{sec4} % implementatino and evaluation
 
-\input{sec5} % application
+%\input{sec5} % application
 
 \input{sec6} % discussion
 
