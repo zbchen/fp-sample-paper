@@ -58,7 +58,7 @@ Therefore, we incorporate SMT sampling into concolic execution to enhance its ef
 
 %Our main contributions in this work can be summarized as follows:
 \textbf{Our contributions are summarized as follows:}
-\begin{itemize}%[leftmargin=16pt]
+\begin{itemize}[leftmargin=16pt]
 	\item We propose the first SMT sampling method for floating-point constraints based on multi-objective optimization.
 	\item We propose MOEA-DSD, a multi-objective evolutionary algorithm that explicitly enhances decision space diversity to increase the dissimilarity among samples.
 	\item We implement QSampler based on QSF and evaluate it on QF\_FP SMT-LIB2 and real-world floating-point program benchmarks. Results show QSampler achieves higher SMT coverage with fewer samples. In addition, We implement a QSampler-based concolic execution and evaluate it on floating-point programs from the GNU Scientific Library (GSL) \cite{galassi2002gnu}. Experimental results demonstrate that our method effectively improves branch coverage.

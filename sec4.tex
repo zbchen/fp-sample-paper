@@ -10,24 +10,16 @@ QSampler is implemented based on QSF \cite{qsf}, and it relies on three major co
 %	\item \textbf{RQ2}: 相对于最先进的方法，QSampler的效果和效率怎样？
 %	\item \textbf{RQ3}: 相对于最先进的方法，QSampler的效率怎样？
 %	\item \textbf{RQ4}: MOEA-DSD能提升QSampler的有效性和效率吗？
-% 	\item \textbf{RQ5}: QSampler能提升concolic testing分析浮点程序的性能吗？
+% 	\item \textbf{RQ5}: QSampler能提升concolic execution分析浮点程序时的分支覆盖率吗？
 %\end{itemize}
 %SMT coverage is the primary evaluation metric. Achieving higher SMT coverage with the same number of samples indicates greater effectiveness. Our evaluation aims to answer the following research questions (RQs): 
 Our evaluation addresses the following research questions (RQs):
 \begin{itemize}[leftmargin=16pt]
 	\item \textbf{RQ1}: How does the number of samples affect SMT coverage?
-%	\item \textbf{RQ2}: How does QSampler’s effective compare to state-of-the-art methods?
 	\item \textbf{RQ2}: How effective is QSampler compared to state-of-the-art methods?
  	\item \textbf{RQ3}: Can MOEA-DSD improve the effectiveness of QSampler?
- 	\item \textbf{RQ4}: Can QSampler enhance the performance of concolic execution analysis for floating-point programs?
+ 	\item \textbf{RQ4}: Can QSampler improve branch coverage in concolic execution of floating-point programs?
 \end{itemize}
-%\begin{itemize}[leftmargin=16pt]
-%	\item \textbf{RQ1}: How does the number of samples affect SMT coverage?
-%	%	\item \textbf{RQ2}: How does QSampler’s effective compare to state-of-the-art methods?
-%	\item \textbf{RQ2}: How effective and efficiency is QSampler compared to state-of-the-art methods?
-%	\item \textbf{RQ3}: Can MOEA-DSD improve the effectiveness and efficiency of QSampler?
-%	\item \textbf{RQ4}: Can QSampler enhance the performance of concolic execution analysis for floating-point programs?
-%\end{itemize}
 
 \subsection{Experimental Setup}
 \subsubsection{Baselines}
@@ -62,7 +54,7 @@ All experiments are conducted on a server equipped with an Intel(R) Xeon(R) Gold
 	\end{subfigure}
 	\caption{Coverage trends with the number of samples on the QF\_FP benchmark (left) and the real-world program benchmark (right).}
 	\label{fig:trend}
-%	\vspace{-4mm}
+	\vspace{-4mm}
 \end{figure}
 %\begin{figure*}[t]
 %	\centering
@@ -101,8 +93,8 @@ In addition, the shaded regions in Figures reveal that all methods exhibit high 
 %\end{tcolorbox}
 \begin{tcolorbox} 
 	Answer to \textbf{RQ1}: The first 100 samples can rapidly increase the SMT coverage, after which the coverage growth slows down and reaches saturation at 2000 samples.\\
-	Answer to \textbf{RQ2}: QSampler achieves the same SMT coverage with only a small number of samples as state-of-the-art methods do with thousands of samples, demonstrating higher effectiveness.\\
-	Answer to \textbf{RQ3}: MOEA-DSD brings only a minor effectiveness improvement to QSampler on QF\_FP benchmarks, but shows a noticeable effectiveness gain on real-world program benchmarks.
+	Answer to \textbf{RQ2}: QSampler achieves the same SMT coverage with only a small number of samples as state-of-the-art methods do with thousands of samples.\\
+	Answer to \textbf{RQ3}: MOEA-DSD brings only a minor improvement to QSampler on QF\_FP benchmark, but shows a noticeable effectiveness gain on real-world program benchmark.
 \end{tcolorbox}
 
 \subsection{Maximum Sampling Analysis}
@@ -125,21 +117,6 @@ In addition, the shaded regions in Figures reveal that all methods exhibit high 
 	\vspace{-4mm}
 \end{figure}
 
-%\begin{figure}[t]
-%	\centering
-%	\includegraphics[width=\linewidth]{fig/266-qf_fp_box.pdf}
-%	\caption{Coverage distributions for the QF\_FP benchmarks.}
-%	\label{box1}
-%	\vspace{-4mm}
-%\end{figure}
-%\begin{figure}[t]
-%	\centering
-%	\includegraphics[width=\linewidth]{fig/539-program_box.pdf}
-%	\caption{Coverage distributions for the real-world program benchmarks.}
-%	\label{box2}
-%	\vspace{-4mm}
-%\end{figure}
-
 %图\ref{box1}和图\ref{box2}呈现了所有方法在采样数为2000时的覆盖率分布情况，箱型图中的每个结果均是多次运行的覆盖率均值。从图\ref{box1}能发现，QSampler在QF_\FP基准上的统计结果显著优于SMTSampler和JFSampler。特别地，SMTSampler在大多数实例上获得了0%的覆盖率，其原因是它不能成功求解这些浮点约束。JFSampler在大多数实例上的覆盖率低于10\%，其原因是JFSampler获得的采样解缺乏多样性。QSampler-$\beta$的上四分位高于QSampler-$\alpha$，说明MOEA-DSD有益于QSampler-$\beta$达到更高的SMT覆盖率。因为MOEA-DSD能提高解本身之间的多样性而非目标值。所有方法的下四分位均为0\%，这说明在QF_FP基准中有部分实例可能是没有可满足解的。
 %在real-world program基准上，SMTSampler下四分位为0\%，说明它在四分之一的实例上采样失败，这是因为SMTSampler求解能力弱的原因。JFSampler的覆盖率好于其在QF_\FP上的结果，其原因是该基准上有较多的非线性公式。QSampler在该基准上依然优于其它方法。整体上，QSampler-$\beta$优于QSampler-$\alpha$，说明MOEA-DSD在大多数实例上能提高采样的多样性，进而提高SMT覆盖率。
  Figure \ref{fig:box} display the coverage distribution of all methods when the sample size is 2000. Each result in the box plots represents the average coverage obtained from multiple runs. 
@@ -151,7 +128,7 @@ In addition, the shaded regions in Figures reveal that all methods exhibit high 
 %	1) Answer to \textbf{RQ2}: 在相同的采样数量下，QSampler比最先进的方法获得了更高的SMT覆盖率说明QSampler具有更高的有效性。
 %	2) Answer to \textbf{RQ3}: 在相同的采样数量下，QSampler-$\beta$比QSampler-$\alpha$更优的SMT覆盖率说明MOEA-DSD能提升QSampler的有效性。
  Answer to \textbf{RQ2}: With the same number of samples, QSampler achieves higher SMT coverage than state-of-the-art methods, demonstrating its superior effectiveness.\\
- Answer to \textbf{RQ3}: With the same number of samples, QSampler-$\beta$ achieves better SMT coverage than QSampler-$\alpha$, indicating that MOEA-DSD enhances the effectiveness of QSampler.
+ Answer to \textbf{RQ3}: With the same number of samples, QSampler-$\beta$ achieves better SMT coverage than QSampler-$\alpha$, indicating that MOEA-DSD enhances QSampler's effectiveness.
 \end{tcolorbox}
 
 \subsection{SMT-Sampling–Based Concolic Execution}
@@ -207,7 +184,7 @@ To address this issue, we propose an SMT-sampling-based concolic execution strat
 %为了回答RQ4，我们将GNU科学库作为评估提出方法的基准。GSL 是一个广受认可的 C 语言数值库，提供广泛的数值计算功能。实证研究工作\cite{DBLP:journals/jss/YangZSCW25}中基于GSL的API构造的431个浮点程序作为本实验的benchmarks。这431个实例被分成了三类：Elementary Functions(EF)包含了基础数学函数的实现程序，比如三角，指数和幂函数；Mathematical Algorithm (MA)包含了基础数学算法的实现程序，比如微分，积分，方程和数值算法；Special Functions(SF)包含了特殊数学函数的实现程序，比如，Airy，Clausen and Jacobi elliptic.
 %我们设置每个程序的分析时间为1小时，后端调用SMT求解和SMT采样器的超时为60秒。我们基于KLEE实现concolic execution。我们选择了最先进的浮点约束求解器Bitwuzla，它被嵌入KLEE作为concolic execution的后端求解引擎得到原型Bitwuzla-Concolic。然后，我们将JFSampler和QSampler-$\beta$替换concolic execution中的SMT求解器得到基于采样的concolic原型，JFSampler-Concolic和QSampler-Concolic。由于我们的方法和baseline都存在一定随机性，因此我们运行实验五次来提高结果的可靠性。
 To address RQ4, we use the GNU Scientific Library (GSL) as the benchmark for evaluating the proposed method. GSL is a widely recognized C numerical library that provides a broad range of numerical computation functionalities. In the empirical study \cite{DBLP:journals/jss/YangZSCW25}, 431 floating-point programs constructed based on the APIs of GSL are used as the benchmarks in this experiment. These 431 instances are divided into three categories: Elementary Functions (EF) include implementation programs of basic mathematical functions, such as trigonometric, exponential, and power functions; Mathematical Algorithm (MA) include implementation programs of fundamental mathematical algorithms, such as differentiation, integration, equations, and numerical algorithms; Special Functions (SF) include implementation programs of special mathematical functions, such as Airy, Clausen, and Jacobi elliptic functions.
-We set the analysis time limit for each program to one hour, with a timeout of 60 seconds for backend calls to the SMT solver or SMT sampler. Concolic execution is implemented based on KLEE. We adopt Bitwuzla, a state-of-the-art floating-point constraint solver, and integrate it into KLEE as the backend solving engine, resulting in the prototype Bitwuzla-Concolic. Subsequently, we replace the SMT solver in concolic execution with JFSampler and QSampler-$\beta$, yielding the sampling-based concolic execution prototypes JFSampler-Concolic and QSampler-Concolic. Since both our approach and the baseline involve inherent randomness, we repeat all experiments ten times to improve the reliability of the results.
+We set the analysis time limit for each program to one hour, with a timeout of 60 seconds for backend calls to the SMT solver or SMT sampler. Concolic execution is implemented based on KLEE. We adopt Bitwuzla \cite{bitwuzla}, a state-of-the-art floating-point constraint solver, and integrate it into KLEE as the backend solving engine, resulting in the prototype Bitwuzla-Concolic. Subsequently, we replace the SMT solver in concolic execution with JFSampler and QSampler-$\beta$, yielding the sampling-based concolic execution prototypes JFSampler-Concolic and QSampler-Concolic. Since both our approach and the baseline involve inherent randomness, we repeat all experiments ten times to improve the reliability of the results.
 
 %图\ref{branch}是concolic execution的各变体在分析现实浮点程序时，获得的代码分支覆盖率直方图。整体上，从图\ref{branch}能发现，不管是BFS还是DFS的搜索方式基于采样的concolic execution相对于Bitwuzla-Concolic能覆盖更多的分支数。
 %在EF上，相对于Bitwuzla-Concolic，基于采样的concolic execution几乎没有优势，甚至JFSampler-Concolic劣于Bitwuzla-Concolic。其原因是EF中的程序比较简单，条件分支数较少。用采样去探索后续的执行路径会消耗些许的时间。
