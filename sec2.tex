@@ -62,7 +62,7 @@ where $f_1^\psi(\alpha)$ represents the number of unsatisfied constraints in $\p
 
 The objective functions are defined as:
 \begin{align}
-	f_1^\psi(\alpha) &:= \frac{1}{n}\sum_{i\in I}\prod_{j\in J_i} \mathbb{I}[\neg\alpha(e_{i,j}\bowtie_{i,j}e'_{i,j})]. \label{f5} \\
+	f_1^\psi(\alpha) &:= \frac{1}{n}\sum_{i\in I}\prod_{j\in J_i} \mathbb{I}[\neg\alpha(e_{i,j}\bowtie_{i,j}e'_{i,j})]. \label{f6} \\
 	f_2^\psi(\alpha) &:= \frac{1}{n}\sum_{i\in I}\min_{j\in J_i} \mathcal{G}(e_{i,j}\bowtie_{i,j}e'_{i,j},\alpha). \label{f7}
 \end{align}
 where $\mathbb{I}$ is the indicator function (1 if the condition is true, 0 otherwise). $\alpha(e)$ evaluates expression $e$ under assignment $\alpha$. $n$ is the constraint count. 
@@ -95,7 +95,7 @@ Key features:
 	\item Normalization ensures $\mathcal{G}\in[0,1]$.
 \end{itemize}
 
-\subsubsection{Pareto optimal}
+\subsubsection{Pareto optimal}\label{s2.3.2}
 %在多目标优化中，判断一个中间解的好坏需要考虑多个目标函数值。因此定义了一种Pareto支配原则来评估中间解的优劣。对于任意两个指派$\alpha_1, \alpha_2 \in \mathbb{F}$, 我们定义$\alpha_1 \prec \alpha_2$ when:
 In multi-objective optimization, evaluating the quality of an intermediate solution requires considering multiple objective function values. Therefore, a Pareto dominance principle is defined to assess the superiority of intermediate solutions. For any two assignments \(\alpha_1, \alpha_2 \in \Omega\), we define \(\alpha_1 \prec \alpha_2\) when \cite{fdv}:
 \begin{itemize}[leftmargin=16pt]

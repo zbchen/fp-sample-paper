@@ -5,44 +5,50 @@ We recast SMT sampling as a bi-objective optimization problem and solve it with 
 
 \subsection{QSampler-$\alpha$}
 \begin{algorithm}[t]
-	\caption{Optimization algorithm framework}
+	\caption{Optimization solving framework}
 	\label{alg:a}
 	\begin{algorithmic}[1]
+		\Require $\psi$, $timeout$, $mSize$.
+		\Ensure $\mathcal{M}$.
 		\State Initialize the parent population $\mathcal{O}$ and calculate their objective function values
-		\While{Termination Condition}
+		\While{$|\mathcal{M}| < mSize$ and $timeout$}
+		\State Select assignments with $f_1^\psi=0$ and $f_2^\psi=0$ and push them into $\mathcal{M}$ \Comment{Collect samples}
 		\State Generate offspring population $\mathcal{Q}$ and calculate their objective function values
 		\State Merge populations $\mathcal{O}$ and $\mathcal{Q}$ into $\mathcal{R}$
 		\State Constructing a partial order relation in population $\mathcal{R}$
 		\State Select a new parent population $\mathcal{O}$ from $\mathcal{R}$ according to the partial order relationship
 		\EndWhile
+		\State \Return{$\mathcal{M}$}
 	\end{algorithmic}
 \end{algorithm}
-%QSF在求解浮点约束公式上有较好的表现，我们将其直接改造成采样器叫做Sampler-$\alpha$。问题转换组件可以直接继承QSF（参考 section 2.3.1 \ref{s2.31}），优化求解组件需要对QSF中的优化算法进行细微的改进，如算法\ref{alg:a}所示。QSF当找到一个满足浮点公式的解将立刻停止求解过程。我们将这个终止条件改成了采样个数达到最大采样个数（行2）。此外，超时停止算法依然保留。行5是对种群R中的每个个体进行优先级排序，供后面的选择新种群使用。
-QSF \cite{qsf} has shown good performance in solving floating-point constraint formulas, and we directly modified it into a sampler called Sampler-$\alpha$. The problem transformation component can directly inherit QSF (see Section \ref{s2.31}), and the optimization solving component needs to make subtle improvements to the optimization algorithm in QSF, as shown in the Algorithm \ref{alg:a}. The QSF would immediately terminate the solving process upon finding a solution that satisfies the floating-point formula. In QSampler-$\alpha$, this termination condition (line 2) is changed to stop when the number of samples reaches the maximum number of samples. Additionally, the timeout to stop the algorithm is still retained. 
-%Line 5 prioritizes each individual in population R for subsequent selection of a new population.
+%QSF在求解浮点约束公式上有较好的表现，我们将其直接改造成采样器叫做Sampler-$\alpha$。问题转换组件可以直接继承QSF（参考 section 2.3.1 \ref{s2.31}），优化求解组件需要对QSF中的优化算法进行细微的改进。QSF当找到一个满足浮点公式的解将立刻停止求解过程。我们将这个终止条件改成了采样个数达到最大采样个数（行2）。此外，超时停止算法依然保留。算法\ref{alg:a}是优化求解部分的算法框架，其中$\psi$是待求解的浮点公式，$mSize$是最大采样数，$timeout$是算法超时限制，$\mathcal{M}$是合法采样集。$\mathcal{O}$, $\mathcal{Q}$ 和 $\mathcal{R}$可以理解成一个集合，其中的每个成员包含了三个信息：指派，对应的目标函数值和多样性指标值。$\mathcal{R}$的大小等于$\mathcal{O}$和$\mathcal{Q}$的大小之和。相较于QSF中的优化求解算法，仅行2和行3是进行了更改和增加。
+QSF \cite{qsf} has shown good performance in solving floating-point constraint formulas, and we directly modified it into a sampler called Sampler-$\alpha$. The problem transformation component can directly inherit QSF (see Section \ref{s2.31}), and the optimization solving component needs to make subtle improvements to the optimization algorithm in QSF. The QSF would immediately terminate the solving process upon finding a solution that satisfies the floating-point formula. In QSampler-$\alpha$, this termination condition is changed to stop when the number of samples reaches the maximum number of samples. Additionally, the timeout to stop the algorithm is still retained. 
+Algorithm~\ref{alg:a} presents the framework of the optimization solving procedure, where $\psi$ denotes the target floating-point formula, $mSize$ specifies the maximum number of samples, 
+$timeout$ defines the time limit, and $\mathcal{M}$ represents the set of valid samples.
+The sets $\mathcal{O}$, $\mathcal{Q}$, and $\mathcal{R}$ can be regarded as collections, where each element consists of three components: an assignment, the corresponding objective function value, and a diversity metric. The size of $\mathcal{R}$ equals the sum of the sizes of $\mathcal{O}$ and $\mathcal{Q}$. Compared with the optimization algorithm in QSF, only Lines 2 and 3 have been modified and extended.
 
-\begin{wrapfigure}{r}{0.45\textwidth}
-	\vspace{-4mm}
+\begin{wrapfigure}{r}{0.5\textwidth}
+%	\vspace{-4mm}
 	\centering
 	\includegraphics[width=\linewidth]{fig/pareto1.pdf}
 	\caption{Pareto front in bi-objective minimization problems.}
 	\label{pareto}
 	\vspace{-4mm}
 \end{wrapfigure}
-%行5的偏序构建决定了中间解的保留或淘汰。QSampler-$\alpha$利用Pareto非支配原理来建立偏序关系，图\ref{pareto}是Pareto非支配关系示意图。因为$f_1^\psi(\alpha_3) < f_1^\psi(\alpha_6)$ 且 $f_2^\psi(\alpha_6) < f_2^\psi(\alpha_3)$，所以$\alpha_3 \nprec \alpha_6$并且$\alpha_6 \nprec \alpha_3$。我们称$\alpha_3$和$\alpha_6$是互不支配的关系。类似的，图中的红色曲线上的蓝色点表示互不支配的中间指派。为了提高中间解的多样性，Sampler-$\alpha$会优先选择红色曲线上拥挤距离更大的中间指派进入下一次迭代搜索。公式\ref{f11}定义了中间指派的拥挤距离,拥挤距离越大多样性越高。$C_i$表示$\alpha_i$的拥挤距离，$\alpha_{i}$在每个目标上最邻近中间指派的目标值的差值之和，即图中黑色矩形的长边和短边之和。特殊地，$\alpha_1$和$\alpha_6$是非支配边界指派，它们的拥挤距离定义为$\infty$。通过计算$C$值，$\alpha_1, \alpha_6, \alpha_3$将被优先选择。
+%\begin{figure}[t]
+%	\centering
+%	\includegraphics[width=0.5\linewidth]{fig/pareto1.pdf}
+%	\caption{Pareto front in bi-objective minimization problems.}
+%	\label{pareto}
+%\end{figure}
+%行6的偏序构建决定了中间解的保留或淘汰。QSampler-$\alpha$利用Pareto非支配原理来建立偏序关系，图\ref{pareto}是Pareto非支配关系示意图。因为$f_1^\psi(\alpha_3) < f_1^\psi(\alpha_6)$ 且 $f_2^\psi(\alpha_6) < f_2^\psi(\alpha_3)$，所以$\alpha_3 \nprec \alpha_6$并且$\alpha_6 \nprec \alpha_3$。我们称$\alpha_3$和$\alpha_6$是互不支配的关系。类似的，图中的红色曲线上的蓝色点表示互不支配的中间指派。为了提高中间解的多样性，Sampler-$\alpha$会优先选择红色曲线上拥挤距离更大的中间指派进入下一次迭代搜索。公式\ref{f11}定义了中间指派的拥挤距离,拥挤距离越大多样性越高。$C_i$表示$\alpha_i$的拥挤距离，$\alpha_{i}$在每个目标上最邻近中间指派的目标值的差值之和，即图中黑色矩形的长边和短边之和。特殊地，$\alpha_1$和$\alpha_6$是非支配边界指派，它们的拥挤距离定义为$\infty$。通过计算$C$值，$\alpha_1, \alpha_6, \alpha_3$将被优先选择。
 %  Diversity is crucial for samplers, and QSampler-$\alpha$ leverages the Pareto non-dominance principle to control the diversity of intermediate solutions during the search process (\emph{i.e.}, line 5 of Algorithm \ref{alg:a}). 
-  The partial order constructed in line 5 determines whether intermediate solutions are retained or eliminated. QSampler-$\alpha$ uses the Pareto non-domination principle to establish the partial order. 
+  The partial order constructed in line 6 determines whether intermediate solutions are retained or eliminated. QSampler-$\alpha$ uses the Pareto non-domination principle to establish the partial order. 
   Figure \ref{pareto} illustrates the Pareto non-dominance relationship. Since \( f_1^\psi(\alpha_3) < f_1^\psi(\alpha_6) \) and \( f_2^\psi(\alpha_6) < f_2^\psi(\alpha_3) \), it follows that \( \alpha_3 \nprec \alpha_6 \) and \( \alpha_6 \nprec \alpha_3 \). We say that \( \alpha_3 \) and \( \alpha_6 \) are in a non-dominated relationship. Similarly, the blue points on the red curve in the figure represent intermediate assignments that are non-dominated. To enhance the diversity of intermediate solutions, Sampler-$\alpha$ prioritizes selecting intermediate assignments with larger crowding distances on the red curve for the next iteration of the search. Equation \ref{f11} defines the crowding distance of intermediate assignments, where a larger crowding distance indicates higher diversity. \( C_i \) represents the crowding distance of \( \alpha_i \), which is the sum of the differences in objective values between \( \alpha_i \) and its nearest intermediate assignments for each objective, \emph{i.e.}, the sum of the lengths of the long and short sides of the black rectangle in the figure. Specifically, \( \alpha_1 \) and \( \alpha_6 \) are non-dominated boundary assignments, and their crowding distances are defined as \( \infty \). By calculating the \( C \) values, \( \alpha_1 \), \( \alpha_6 \), and \( \alpha_3 \) will be prioritized for selection.
 \begin{equation}
 	C_i := |f_1^\psi(\alpha_{i-1})-f_1^\psi(\alpha_{i+1})| + |f_2^\psi(\alpha_{i-1})-f_2^\psi(\alpha_{i+1})|
 	\label{f11}
 \end{equation}
-%\begin{figure}[t]
-%	\centering
-%	\includegraphics[width=0.6\linewidth]{fig/pareto1.pdf}
-%	\caption{Pareto front in bi-objective minimization problems.}
-%	\label{pareto}
-%\end{figure}
 
 %然而，目标空间中的多样性并不必然等价于决策空间中的多样性。一个解（例如 $\alpha_3$）在目标空间中具有较大的拥挤距离，并不意味着它在决策空间中同样稀有。为了更鲜明的说明这个问题，下面给出了一个目标空间和决策空间多样性不等价的示例。
 However, diversity in the objective space does not necessarily correspond to diversity in the decision space. For example, a solution such as $\alpha_3$ may have a large crowding distance in the objective space, but this does not imply that it is rare or diverse in the decision space. To illustrate this issue more clearly, we present an example below where diversity in the objective space does not correspond to diversity in the decision space.
@@ -69,10 +75,10 @@ Consider the floating-point formula \ref{f12}. Both variables \( x \) and \( y \
 	\caption{MOEA-DSD}
 	\label{mocead}
 	\begin{algorithmic}[1]
-		\Require $N$, $seed$, $\psi$, $timeout$, $mSize$.
+		\Require $\psi$, $timeout$, $mSize$, $seed$, $N$,.
 		\Ensure $\mathcal{M}$.
 		\State $\mathcal{M} \gets \emptyset$
-		\State $\mathcal{O} \gets InitPop(N, seed)$ %\Comment{$O$ contains $N$ assignments}
+		\State $\mathcal{O} \gets InitPop(N, seed)$ 
 		\State $\mathbb{F} \gets Evaluation(\mathcal{O}, \psi)$ \Comment{$\mathbb{F}$ is an array consisting of $(f_1^\psi, f_2^\psi)$ pairs}
 		\While{$|\mathcal{M}| < mSize$ and $timeout$}
 		\For{\textbf{each} $(f_1^\psi(\alpha), f_2^\psi(\alpha))$ \textbf{in} $\mathbb{F}$}
@@ -96,23 +102,28 @@ Consider the floating-point formula \ref{f12}. Both variables \( x \) and \( y \
 
 %初始化：行1是重置集合M。行2表示用$seed$初始化父代种群$O$，$O$包含$N$个个体。定义一个个体是一个三元组,即，($X, F, D$)。设X={$\alpha(v_1)$, $\alpha(v_2)$,...,$\alpha(v_n)$}，其中n是问题中变量个数。图\ref{vector}是n维64位浮点数向量X的示意图。F是一个tuple（f_1,f_2）并且F属于\mathbb{F}，D表示X的多样性。
 \subsubsection{Initialization}
-%\begin{figure}[t]
-%	\centering
-%	\includegraphics[width=0.6\linewidth]{fig/x_vector.pdf}
-%	\caption{The 64-bit floating-point vector.}
-%	\label{vector}
-%\end{figure}
- \begin{wrapfigure}{r}{0.45\textwidth}
-% 	\vspace{-4mm}
+\begin{figure}[t]
 	\centering
-	\includegraphics[width=\linewidth]{fig/x_vector.pdf}
+	\includegraphics[width=0.6\linewidth]{fig/x_vector.pdf}
 	\caption{The 64-bit floating-point vector.}
 	\label{vector}
-% 	\vspace{-4mm}
-\end{wrapfigure}
+	\vspace{-4mm}
+\end{figure}
+% \begin{wrapfigure}{r}{0.45\textwidth}
+%% 	\vspace{-4mm}
+%	\centering
+%	\includegraphics[width=\linewidth]{fig/x_vector.pdf}
+%	\caption{The 64-bit floating-point vector.}
+%	\label{vector}
+%% 	\vspace{-4mm}
+%\end{wrapfigure}
 Line 1 resets the set $\mathcal{M}$. Line 2 indicates that the parent population $\mathcal{O}$ is initialized using the $seed$, where $\mathcal{O}$ contains $N$ individuals. An individual is defined as a triplet, \emph{i.e.}, (\( X, F, D \)). Let \( X = \{\alpha(v_1), \alpha(v_2), \dots, \alpha(v_n)\} \), where \( n \) is the number of variables in the problem. Figure \ref{vector} illustrates the \( n \)-dimensional 64-bit floating-point vector \( X \). 
 %\( F \) is a tuple (\( f_1^\psi, f_2^\psi \)), and \( D \) represents the diversity of \( X \). 
 $F$ is a pair $(f_1^\psi, f_2^\psi)$ and $F \in \mathbb{F}$. $D$ denotes the diversity of $X$.
+
+%评估：行3和行11根据公式\ref{f6}和公式\ref{f7}计算f1和f2用于评估$\alpha$是否是一个可满足指派。行4是评估$\mathcal{M}$的大小和执行时间用于判断是否达到算法终止条件。行5-9是获得采样的过程，M是一个集合并重复的采样会被剔除掉。
+\subsubsection{Evaluation}
+Lines 3 and 11 compute $f_1^\psi$ and $f_2^\psi$ according to Eq.~\eqref{f6} and Eq.~\eqref{f7}, respectively, to evaluate whether $\alpha$ is a satisfiable assignment. Line 4 examines the size of $\mathcal{M}$ and the execution time to determine whether the termination condition of the algorithm is met. Lines 4-9 represent the process of obtaining the samples, where $\mathcal{M}$ is a set that removes duplicate samples.
 
 %重组：行10是多算子协同变异，对于种群$O$中的每一个个体，都会从算子池中随机选一个变异算子进行变异操作。算子池中包含传统的重组算子和针对浮点采样问题定制的变异算子，共计13个。算子池中的算子可以归类为：
 %1. 数值级：单点交叉，均匀交叉，移位变异，逆转变异，互换变异，单点变异，模拟二进制交叉，模拟二进制变异，差分变异，特殊数变异会将X上被选中的位置的浮点数替换成特殊数，包括：正负32位（64位）最大最小正规化浮点数，0，-0,1，-1，公式中的常量数。
@@ -126,39 +137,38 @@ Line 10 involves multi-operator cooperative mutation. For each individual in the
 	\item Bit level: Single-bit flip mutation randomly selects a bit in the binary encoding of $X$ and flips it. Consider the equality constraint \( x_1 = x_2 \), where both \( x_1 \) and \( x_2 \) are 32-bit floating-point numbers. When $x_1 = 2.0$ and $x_2 = \seqsplit{36893488147419103000.0}$, it is clear that the constraint is not satisfied. However, $b_{x_1} = \seqsplit{0\ 10000000\ 00000000000000000000000}$ and $b_{x_2} = \seqsplit{0\ 11000000\ 00000000000000000000000}$, which differ by only one bit. Therefore, bit flipping can be highly effective in such special cases. Bit uniform flip mutation allows each bit in the binary encoding of $X$ to have a 50\% probability of being flipped, which also enhances the exploration capability for equality constraints.
 \end{itemize}
 
-%评估：行3和行11计算f1和f2用于评估$\alpha$是否是一个可满足指派。行4-9是获得采样的过程，M是一个集合并重复的采样会被剔除掉。
-\subsubsection{Evaluation}
-Lines 3 and 11 calculate $f_1^\psi$ and $f_2^\psi$ to evaluate whether $\alpha$ is a satisfiable assignment. Lines 4-9 represent the process of obtaining the samples, where $\mathcal{M}$ is a set that removes duplicate samples.
-
-%非支配排序：行12将父代和子代种群合并到$R$。图4是非支配数计算原则，图中有六个点（即i_1，...，i_6）。每个点旁边的数字表示该点被多少个点支配，根据每个点的被支配数升序排序。最后，图中的六个点可以分为4层，即{(i_1)，(i_2), (i_3, i_4), (i_5, i_6)}。行13根据图4的计算原则对$R$进行Pareto非支配排序得到分层后的$\mathcal{L}$。
+%非支配排序：行11评估子代种群$\mathcal{Q}，$行12将父代和子代种群合并到$R$。图4是非支配数计算原则(参考，section 2.3.2)，图中有六个点（即i_1，...，i_6）。每个点旁边的数字表示该点被多少个点支配。比如，由于点i1,i2的f1和f2值均小于i3，所以i3被两个点支配（即，被支配数为2）。特殊地，i1不被任何点支配，所以它的被支配数为0。类似的，我们计算所有点的被支配数并升序排序。最后，图中的六个点可以分为4层，即{(i_1)，(i_2), (i_3, i_4), (i_5, i_6)}。行13根据图4的计算原则对$R$进行Pareto非支配排序得到分层后的$\mathcal{L}$。非同层的个体，永远是排名靠前的优于排名靠后的。同层的个体彼此之间具有相同的竞争力，因此需要下面的多样性排序进一步刻化他们的优劣。
 \subsubsection{Non-dominated Sorting}
-\begin{wrapfigure}{r}{0.4\textwidth}
-	\vspace{-4mm}
+\begin{wrapfigure}{r}{0.5\textwidth}
+% 	\vspace{-4mm}
 	\centering
 	\includegraphics[width=\linewidth]{fig/nondominate.pdf}
 	\caption{The principle of non-dominance.}
 	\label{nondominate}
-	\vspace{-4mm}
+ 	\vspace{-4mm}
 \end{wrapfigure}
 %\begin{figure}[t]
 %	\centering
-%	\includegraphics[width=0.6\linewidth]{fig/nondominate.pdf}
+%	\includegraphics[width=0.5\linewidth]{fig/nondominate.pdf}
 %	\caption{The principle of non-dominance.}
 %	\label{nondominate}
 %\end{figure}
-Line 12 merges the parent and offspring populations into $\mathcal{R}$. Figure \ref{nondominate} illustrates the principle of non-domination count calculation, which shows six points (\emph{i.e.}, $i_1, \dots, i_6$). The number next to each point indicates how many points dominate that particular point. The points are sorted in ascending order based on their domination counts. Ultimately, the six points in the figure can be divided into four layers, namely $\{(i_1), (i_2), (i_3, i_4), (i_5, i_6)\}$. Line 13 performs Pareto non-dominated sorting on $\mathcal{R}$ according to the principle shown in Figure \ref{nondominate}, yielding the stratified list $\mathcal{L}$.
+Line 11 evaluates the offspring population $\mathcal{Q}$, and Line 12 merges the parent and offspring populations into $\mathcal{R}$. Figure \ref{nondominate} illustrates the principle of non-domination count calculation (\emph{ref.} Section \ref{s2.3.2}), which shows six points (\emph{i.e.}, $i_1, \dots, i_6$). 
+%The number next to each point indicates how many points dominate that particular point. The points are sorted in ascending order based on their domination counts. 
+The number next to each point indicates how many points dominate it. For example, since both $i_1$ and $i_2$ have smaller $f_1^\psi$ and $f_2^\psi$ values than $i_3$, $i_3$ is dominated by two points (\emph{i.e.}, its domination count is 2). Specifically, $i_1$ is not dominated by any point, so its domination count is 0. Similarly, we calculate the domination count for all points and sort them in ascending order.
+Ultimately, the six points in the figure can be divided into four layers, namely $\{(i_1), (i_2), (i_3, i_4), (i_5, i_6)\}$. Line 13 performs Pareto non-dominated sorting on $\mathcal{R}$ according to the principle shown in Figure \ref{nondominate}, yielding the stratified list $\mathcal{L}$. Individuals belonging to different fronts are strictly ordered, with those in higher-ranked fronts always preferred over those in lower-ranked ones. For individuals within the same front, they are considered equally competitive. Therefore, a diversity sorting is further employed to distinguish their relative quality.
 
-%多样性排序：行14计算非支配层中每个个体的多样性。公式\ref{f13}量化了个体i在$l$层中的多样性，其中i，j表示两个不同的个体，t表示X中的第t个浮点值。惯性思维可以用欧式距离衡量X_i^t和X_j^t之间的距离，但它是不准确的。章节\ref{s2.3}中已经证明这一点。因此我们使用X_i^t和X_j^t的二进制表示之间的汉明距离去表示X_i^t和X_j^t的差异。此外，在多变量浮点公式中，曼哈顿距离的计算效率有明显优势。最后，对于每个l属于$\mathcal{L}$中的个体按D值降序排序后得到$\mathcal{L}'$
+%多样性排序：行14计算非支配层中每个个体的多样性。公式\ref{f13}量化了个体i在$l$层中的多样性，其中i，j表示两个不同的个体，t表示X中的第t个浮点值。惯性思维可以用欧式距离衡量X_i^t和X_j^t之间的距离，但它是不准确的。章节\ref{s2.3}中已经证明这一点。因此我们使用X_i^t和X_j^t的二进制表示之间的汉明距离去表示X_i^t和X_j^t的差异。此外，在多变量浮点公式中，曼哈顿距离的计算效率有明显优势。最后，对于每个l属于$\mathcal{L}$中的个体按D值降序排序后得到$\mathcal{L}'$。因此，及使属于同一个非支配层的个体之间也变得可比较了。
 \subsubsection{Diversity Sorting}
-Line 14 calculates the diversity of each individual in the non-dominated layer. Equation \ref{f13} quantifies the diversity of individual \( i \) in layer \( l \), where \( i \) and \( j \) represent two different individuals, and \( t \) denotes the \( t \)-th floating-point value in \( X \). Conventional thinking might use Euclidean distance to measure the distance between \( X_i^t \) and \( X_j^t \), but this is inaccurate, as proven in Section \ref{s2.3}. Hence, we quantify the difference between \( X_i^t \) and \( X_j^t \) by the Hamming distance \cite{DBLP:conf/nips/0002FS12} between the binary representations of \( X_i^t \) and \( X_j^t \). Moreover, in multi-variable floating-point formulas, the Hamming distance has a significant computational efficiency advantage. Finally, for each layer \( l \in \mathcal{L} \), the individuals are sorted in descending order of their \( D \) values to obtain \( \mathcal{L}' \).
+Line 14 calculates the diversity of each individual in the non-dominated layer. Equation \ref{f13} quantifies the diversity of individual \( i \) in layer \( l \), where \( i \) and \( j \) represent two different individuals, and \( t \) denotes the \( t \)-th floating-point value in \( X \). Conventional thinking might use Euclidean distance to measure the distance between \( X_i^t \) and \( X_j^t \), but this is inaccurate, as proven in Section \ref{s2.3}. Hence, we quantify the difference between \( X_i^t \) and \( X_j^t \) by the Hamming distance \cite{DBLP:conf/nips/0002FS12} between the binary representations of \( X_i^t \) and \( X_j^t \). Moreover, in multi-variable floating-point formulas, the Hamming distance has a significant computational efficiency advantage. Finally, for each layer \( l \in \mathcal{L} \), the individuals are sorted in descending order of their \( D \) values to obtain \( \mathcal{L}' \). Therefore, individuals belonging to the same non-dominated layer become comparable.
 \begin{equation}
 	D_i := \sum_{i \in l}\sum_{j\in l, i\neq j}\sum_{t \in n}H\left( b_{X_i^t}, b_{X_j^t} \right),\qquad l \in \mathcal{L}
 	\label{f13}
 \end{equation}
 
-%种群选择：行15的种群选择机制是从$\mathcal{L}$'选择前N个个体组成新的子代$\mathcal{O}$。图\ref{selectPop}可视化了种群选择方式。种群P和Q合并成一个2*N的种群，对该种群进行非支配排序得到7层。l_1-l_3中的个体被直接继承到下一代，而l_4是临界层，它只能被继承一部分。为了提高子代种群的多样性，因此保留D值更大的个体。特别地，当算法执行到后期，合并后的种群可能同属于一个非支配层时，种群选择将完全根据个体多样性来选择下一代。
+%种群选择：种群$R$经过非支配排序和多样性排序后建立了完整的偏序关系，行15根据偏序关系从$\mathcal{L}$'选择排名前$N$的个体组成新的子代$\mathcal{O}$。图\ref{selectPop}是一个种群选择过程的实例。种群$P$和$Q$合并成一个2*N的种群，对该种群进行非支配排序得到7层。l_1-l_3中的个体被直接继承到下一代，而l_4是临界层，它只能被继承一部分。再通过多样性排序使l_4中的个体可比较。为了提高子代种群的多样性，因此保留D值更大的个体。特别地，当算法执行到后期，合并后的种群可能同属于一个非支配层时，种群选择将完全根据个体多样性来选择下一代。
 \subsubsection{Population Selection}
-Line 15 selects the next population by taking the first \( N \) individuals from \( \mathcal{L}' \) to form the new offspring set \( \mathcal{O} \). Figure \ref{selectPop} visualizes the offspring population selection strategy. The populations $\mathcal{O}$ and $\mathcal{Q}$ are merged into a population of size $2 \times N$, which is then subjected to non-dominated sorting to obtain seven layers. The next generation directly inherits individuals in layers $l_1$ to $l_3$, while layer $l_4$ is the critical layer, from which only a portion of individuals can be inherited. To enhance the diversity of the offspring population, individuals with larger $D$ values are retained. Specifically, when the algorithm reaches its later stages and the merged population belongs to the same non-dominated layer, the population selection will be entirely based on individual diversity to choose the next generation.
+After non-dominated sorting and diversity sorting, the population $\mathcal{R}$ establishes a complete partial order relationship. Line 15 selects the top $N$ individuals from $\mathcal{L}'$ according to the partial order relationship to form the new offspring $\mathcal{O}$. Figure~\ref{selectPop} illustrates an example of population selection. The populations $\mathcal{O}$ and $\mathcal{Q}$ are merged into a population of size $2 \times N$, which is then subjected to non-dominated sorting to obtain seven layers. The next generation directly inherits individuals in layers $l_1$ to $l_3$, while layer $l_4$ is the critical layer, from which only a portion of individuals can be inherited. To enhance the diversity of the offspring population, individuals with larger $D$ values are retained. Specifically, when the algorithm reaches its later stages and the merged population belongs to the same non-dominated layer, the population selection will be entirely based on individual diversity to choose the next generation.
   \begin{figure}[t]
 	\centering
 	\includegraphics[width=0.7\linewidth]{fig/selectPop.pdf}
