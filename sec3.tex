@@ -1,7 +1,6 @@
 \section{Approach}\label{s3}
-%我们将SMT采样问题转换成双目标优化问题，然后用搜索算法求解。群智能搜索算法能同时迭代搜索到优化问题的多个解。这个特性和SMT采样问题不谋而合。因此，我们提出了基于多目标优化的SMT采样方法，即QSampler。
-%We transform the SMT sampling problem into a bi-objective optimization problem and then solve it using search algorithms. Swarm intelligence search algorithms can iteratively search for multiple solutions to the optimization problem simultaneously. This characteristic aligns well with the requirements of SMT sampling. Therefore, we propose QSampler.
-We recast SMT sampling as a bi-objective optimization problem and solve it with a search algorithm. Swarm-based search can simultaneously evolve multiple satisfiable assignments, which aligns perfectly with the demands of SMT sampling. Accordingly, we propose the SMT sampling method based on multi-objective optimization, namely QSampler.
+%多目标优化解集通常是多个互不支配的pareto最优解，SMT sampling需要生成多个满足约束的指派。因此我们可以很自然的想到将SMT采样问题转换成一个多目标优化问题。进化算法是一个基于群的搜索算法，它能同时在搜索空间中寻找解并启发式的控制寻优方向。因此，我们提出了QSampler，首先将SMT采样转换成双目标优化，然后采样进化算法求解。
+In multi-objective optimization, the solution set typically consists of multiple non-dominated Pareto-optimal solutions, while SMT sampling requires generating multiple satisfying assignments. Hence, it is natural to reformulate SMT sampling as a multi-objective optimization problem. Evolutionary algorithms, as swarm-based search methods, can simultaneously explore the search space and heuristically guide the search direction. Therefore, we propose QSampler, which first reformulates SMT sampling as a bi-objective optimization problem and then employs an evolutionary algorithm to solve it.
 
 \subsection{QSampler-$\alpha$}
 \begin{algorithm}[t]
@@ -28,7 +27,7 @@ $timeout$ defines the time limit, and $\mathcal{M}$ represents the set of valid 
 The sets $\mathcal{O}$, $\mathcal{Q}$, and $\mathcal{R}$ can be regarded as collections, where each element consists of three components: an assignment, the corresponding objective function value, and a diversity metric. The size of $\mathcal{R}$ equals the sum of the sizes of $\mathcal{O}$ and $\mathcal{Q}$. Compared with the optimization algorithm in QSF, only Lines 2 and 3 have been modified and extended.
 
 \begin{wrapfigure}{r}{0.5\textwidth}
-%	\vspace{-4mm}
+	\vspace{-4mm}
 	\centering
 	\includegraphics[width=\linewidth]{fig/pareto1.pdf}
 	\caption{Pareto front in bi-objective minimization problems.}
@@ -102,21 +101,21 @@ Consider the floating-point formula \ref{f12}. Both variables \( x \) and \( y \
 
 %初始化：行1是重置集合M。行2表示用$seed$初始化父代种群$O$，$O$包含$N$个个体。定义一个个体是一个三元组,即，($X, F, D$)。设X={$\alpha(v_1)$, $\alpha(v_2)$,...,$\alpha(v_n)$}，其中n是问题中变量个数。图\ref{vector}是n维64位浮点数向量X的示意图。F是一个tuple（f_1,f_2）并且F属于\mathbb{F}，D表示X的多样性。
 \subsubsection{Initialization}
-\begin{figure}[t]
-	\centering
-	\includegraphics[width=0.6\linewidth]{fig/x_vector.pdf}
-	\caption{The 64-bit floating-point vector.}
-	\label{vector}
-	\vspace{-4mm}
-\end{figure}
-% \begin{wrapfigure}{r}{0.45\textwidth}
-%% 	\vspace{-4mm}
+%\begin{figure}[t]
 %	\centering
-%	\includegraphics[width=\linewidth]{fig/x_vector.pdf}
+%	\includegraphics[width=0.6\linewidth]{fig/x_vector.pdf}
 %	\caption{The 64-bit floating-point vector.}
 %	\label{vector}
-%% 	\vspace{-4mm}
-%\end{wrapfigure}
+%	\vspace{-4mm}
+%\end{figure}
+ \begin{wrapfigure}{r}{0.5\textwidth}
+ 	\vspace{-4mm}
+	\centering
+	\includegraphics[width=\linewidth]{fig/x_vector.pdf}
+	\caption{The 64-bit floating-point vector.}
+	\label{vector}
+ 	\vspace{-4mm}
+\end{wrapfigure}
 Line 1 resets the set $\mathcal{M}$. Line 2 indicates that the parent population $\mathcal{O}$ is initialized using the $seed$, where $\mathcal{O}$ contains $N$ individuals. An individual is defined as a triplet, \emph{i.e.}, (\( X, F, D \)). Let \( X = \{\alpha(v_1), \alpha(v_2), \dots, \alpha(v_n)\} \), where \( n \) is the number of variables in the problem. Figure \ref{vector} illustrates the \( n \)-dimensional 64-bit floating-point vector \( X \). 
 %\( F \) is a tuple (\( f_1^\psi, f_2^\psi \)), and \( D \) represents the diversity of \( X \). 
 $F$ is a pair $(f_1^\psi, f_2^\psi)$ and $F \in \mathbb{F}$. $D$ denotes the diversity of $X$.
